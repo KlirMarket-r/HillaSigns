@@ -213,6 +213,17 @@ button { font: inherit; color: inherit; }
 }
 .remove:hover { color: #b3261e; text-decoration: underline; text-underline-offset: 3px; }
 
+/* The sign type for the products picked next: one choice above the list instead of one per product */
+.next-type { margin-top: 14px; }
+.nt-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--secondary); }
+.nt-seg { display: flex; }
+.nt-seg button { flex: 1 1 auto; padding: 6px 4px; white-space: nowrap; }
+/* A chosen type (anything but אוטומטי) is a mode that stays on, so it shows in navy */
+.nt-seg button[aria-checked="true"]:not([data-val=""]) { background: var(--navy); color: #fff; }
+/* One checkbox for every sign: with or without the "מחיר ממוצע ברשתות השיווק" line */
+.opt-check { display: flex; align-items: center; gap: 9px; padding: 10px 0 9px; border-bottom: 1px solid var(--hairline-soft); font-size: 14.5px; cursor: pointer; }
+.opt-check input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--navy); cursor: pointer; }
+
 .queue-empty { padding: 14px 0; font-size: 14.5px; line-height: 1.55; color: var(--secondary); }
 .queue-empty[hidden] { display: none; }
 .queue-empty p { margin: 0 0 10px; }
@@ -490,6 +501,14 @@ button { font: inherit; color: inherit; }
 .card .c-deal span { font-weight: 700; }
 .phone-cat { padding: 0 14px 0; background: var(--mist); }
 .phone-cat .cat { margin: 0; background: #fff; box-shadow: 0 0 0 1px var(--hairline); font-size: 16px; }
+/* Under the category: the sign type for the products picked next */
+.phone-cat { border-bottom: 0; }
+.phone-next { margin: 0; padding: 10px 14px 12px; background: var(--mist); border-bottom: 1px solid var(--hairline); }
+.phone-next .nt-seg { background: #fff; box-shadow: 0 0 0 1px var(--hairline); }
+.phone-next .nt-seg button { padding: 9px 2px; font-size: 14.5px; }
+.phone-next .nt-seg button[aria-checked="true"][data-val=""] { background: var(--fill); box-shadow: none; }
+.phone-print .opt-check { font-size: 16px; padding: 12px 0; }
+.phone-print .opt-check input { width: 22px; height: 22px; }
 .card { cursor: pointer; }
 .scanbar {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -779,11 +798,17 @@ button { font: inherit; color: inherit; }
       <ul class="results" id="results" role="listbox" aria-label="תוצאות חיפוש" hidden></ul>
     </div>
 
+    <div class="next-type">
+      <span class="nt-label" id="ntLabel">סוג שלט למוצרים הבאים</span>
+      <div class="seg nt-seg" role="radiogroup" aria-labelledby="ntLabel"></div>
+    </div>
+
     <div class="queue">
       <div class="queue-head">
         <h2>להדפסה</h2>
         <button class="link-btn" id="clearBtn" type="button" hidden>ניקוי הרשימה</button>
       </div>
+      <label class="opt-check"><input type="checkbox" id="marketChk" checked><span>עם מחיר ממוצע ברשתות השיווק</span></label>
       <div class="queue-empty" id="queueEmpty">
         <p>עוד לא נבחרו מוצרים. אפשר לחפש לפי שם או לסרוק ברקוד.</p>
         <p>לכל מוצר בוחרים סוג שלט:</p>
@@ -837,6 +862,10 @@ button { font: inherit; color: inherit; }
   <div class="phone-cat">
     <label class="sr-only" for="pcat">קטגוריה</label>
     <select class="cat" id="pcat"></select>
+  </div>
+  <div class="next-type phone-next">
+    <span class="nt-label" id="pntLabel">סוג שלט למוצרים הבאים</span>
+    <div class="seg nt-seg" role="radiogroup" aria-labelledby="pntLabel"></div>
   </div>
   <ul class="phone-list" id="phoneList"></ul>
   <div class="phone-empty" id="phoneEmpty">
@@ -1310,10 +1339,11 @@ button { font: inherit; color: inherit; }
     const name = el("h2", "name");
     name.dir = "auto";
     name.dataset.edit = "name";
-    const market = el("div", "market", "מחיר ממוצע ברשתות השיווק " + marketText(p));
-    market.dataset.edit = "market";
     const box = el("div", "sh-box");
-    box.append(name, market);
+    box.append(name);
+    // The market line, unless the checkbox above the list is off
+    const market = showMarket ? el("div", "market", "מחיר ממוצע ברשתות השיווק " + marketText(p)) : null;
+    if (market) { market.dataset.edit = "market"; box.append(market); }
 
     const area = el("div", "price-area" + (withDeal ? " has-sale" : ""));
     area.dataset.edit = "price";
@@ -1342,7 +1372,7 @@ button { font: inherit; color: inherit; }
     }
 
     // Sizes: worked out once per product and kept
-    const key = "S:" + type + ":" + p.id + ":" + (withDeal ? 1 : 0) + ":" + (solo ? 1 : 0);
+    const key = "S:" + type + ":" + p.id + ":" + (withDeal ? 1 : 0) + ":" + (solo ? 1 : 0) + ":" + (market ? 1 : 0);
     let f = fitCache.get(key);
     if (!f) {
       shelfWrap.append(sign);
@@ -1359,7 +1389,7 @@ button { font: inherit; color: inherit; }
       const nameFits = (s) => {
         name.style.fontSize = s + "mm";
         return name.scrollWidth <= box.clientWidth + 1 &&
-          name.offsetHeight + market.offsetHeight + 1.5 * MM <= box.clientHeight + 1;
+          name.offsetHeight + (market ? market.offsetHeight + 1.5 * MM : 0) <= box.clientHeight + 1;
       };
       let mode = "list", n = T.nameMin;
       for (const md of (listed ? ["list", "title"] : ["list"])) {
@@ -1418,11 +1448,14 @@ button { font: inherit; color: inherit; }
 
     copy.append(name, area);
 
-    const market = el("div", "market");
-    market.append(el("span", null, "מחיר ממוצע ברשתות השיווק"), el("span", null, marketText(p)));
-    market.dataset.edit = "market";
-
-    sign.append(el("div", "band"), logoSvg("logo"), bsd, bubbleSvg(type), copy, market);
+    sign.append(el("div", "band"), logoSvg("logo"), bsd, bubbleSvg(type), copy);
+    // The market line, unless the checkbox above the list is off
+    if (showMarket) {
+      const market = el("div", "market");
+      market.append(el("span", null, "מחיר ממוצע ברשתות השיווק"), el("span", null, marketText(p)));
+      market.dataset.edit = "market";
+      sign.append(market);
+    }
 
     const carton = (!p.group || solo) && cartonOf(p);
     if (carton) {
@@ -1469,6 +1502,13 @@ button { font: inherit; color: inherit; }
   let queue = [];     // [{ id, qty, type, picked, deal }]
   let results = [];
   let active = -1;
+  // The sign type every product picked next gets ("סוג שלט למוצרים הבאים").
+  // "" is אוטומטי: פארם for the pharm categories, עומד for the rest. Starts on אוטומטי at every opening.
+  let nextType = "";
+  // One switch for every sign: with or without the "מחיר ממוצע ברשתות השיווק" line. Kept on this device.
+  const MARKET_KEY = "hilla.market";
+  let showMarket = true;
+  try { showMarket = localStorage.getItem(MARKET_KEY) !== "0"; } catch (e) { /* no storage: the line stays on */ }
 
   function copiesOf(type) {
     const list = [];
@@ -1723,7 +1763,7 @@ button { font: inherit; color: inherit; }
     const sameSign = !!(it && p.group && !it.picked.has(id));
     if (sameSign) it.picked.add(id);
     else if (it) it.qty = Math.min(MAX_COPIES, it.qty + 1);
-    else { it = { id: L.id, qty: 1, type: defaultType(L), picked: new Set([id]), deal: !!L.deal, split: false, adj: {}, design: defaultDesign(L) }; queue.push(it); }
+    else { it = { id: L.id, qty: 1, type: nextType || defaultType(L), picked: new Set([id]), deal: !!L.deal, split: false, adj: {}, design: defaultDesign(L) }; queue.push(it); }
     q.value = "";
     if (catSel.value) renderResults(); else closeResults();
     render();
@@ -2114,7 +2154,8 @@ button { font: inherit; color: inherit; }
   const phoneSelfPrint = $("phoneSelfPrint");
   const jobItems = () => queue.map((it) => {
     const p = products[it.id];
-    return [p.barcode || "", p.name, p.cat, it.qty, it.type, it.design, it.deal ? 1 : 0, it.split ? 1 : 0];
+    // The last field is the market-price checkbox, the same on every item: the print PC opens the app fresh and has no settings of its own
+    return [p.barcode || "", p.name, p.cat, it.qty, it.type, it.design, it.deal ? 1 : 0, it.split ? 1 : 0, showMarket ? 1 : 0];
   });
   // Listens for the PC's answer about one job; resolves with it, or with null after ms
   function waitForOffice(job, ms) {
@@ -2695,6 +2736,62 @@ button { font: inherit; color: inherit; }
     b.hidden = false;
     b.addEventListener("click", SYNC_URL ? startSync : PRINT_TOPIC ? syncAtOffice : refreshPrices);
   });
+  // ---------- The sign type for the products picked next, and the market-price checkbox ----------
+  const ntGroups = [...document.querySelectorAll(".nt-seg")];
+  const NEXT_TYPES = [["", "אוטומטי", "כמו תמיד: מוצרי פארם בשלט פארם, כל השאר בשלט עומד"]]
+    .concat(Object.keys(TYPES).map((t) => [t, TYPES[t].label, TYPES[t].hint]));
+  function renderNextType() {
+    ntGroups.forEach((g) => g.querySelectorAll("button").forEach((b) => {
+      const on = b.dataset.val === nextType;
+      b.setAttribute("aria-checked", String(on));
+      b.tabIndex = on ? 0 : -1;
+    }));
+  }
+  function setNextType(v) {
+    nextType = v;
+    renderNextType();
+    const text = v ? "כל מוצר שיתווסף מעכשיו: שלט " + TYPES[v].label : "סוג השלט שוב אוטומטי, לפי המוצר";
+    statusEl.textContent = text;
+    if (phoneMode()) toast(text);
+  }
+  ntGroups.forEach((g) => {
+    NEXT_TYPES.forEach(([v, label, hint]) => {
+      const b = el("button", null, label);
+      b.type = "button";
+      b.dataset.val = v;
+      b.title = hint;
+      b.setAttribute("role", "radio");
+      g.append(b);
+    });
+    g.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      setNextType(b.dataset.val);
+      // With the mouse: straight back to the search, ready for the next product
+      if (!phoneMode() && e.detail) q.focus();
+    });
+    g.addEventListener("keydown", (e) => {
+      const b = e.target.closest("button");
+      if (!b || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+      e.preventDefault();
+      const i = NEXT_TYPES.findIndex((x) => x[0] === b.dataset.val), step = e.key === "ArrowLeft" || e.key === "ArrowDown" ? 1 : -1;
+      setNextType(NEXT_TYPES[(i + step + NEXT_TYPES.length) % NEXT_TYPES.length][0]);
+      const now = g.querySelector('button[aria-checked="true"]');
+      if (now) now.focus();
+    });
+  });
+  renderNextType();
+
+  const marketChk = $("marketChk");
+  marketChk.checked = showMarket;
+  marketChk.addEventListener("change", () => {
+    showMarket = marketChk.checked;
+    try { localStorage.setItem(MARKET_KEY, showMarket ? "1" : "0"); } catch (e) { /* no storage: holds until the app is closed */ }
+    if (pick && pick.block === "market") pick = null;
+    render();
+    statusEl.textContent = showMarket ? "השלטים עם מחיר ממוצע ברשתות השיווק" : "השלטים בלי מחיר ממוצע ברשתות השיווק";
+  });
+
   try {
     await Promise.all([
       document.fonts.load('700 40px "Klir Sans"', "אבג 0123456789 ₪"),
@@ -2722,6 +2819,9 @@ button { font: inherit; color: inherit; }
       queue.push({ id: L.id, qty: n, type: TYPES[type] ? type : defaultType(L), picked: new Set([p.id]),
         deal: !!(deal && L.deal), split: !!split, adj: {}, design: DESIGNS[design] ? design : defaultDesign(L) });
     });
+    // A phone whose market-price checkbox is off says so on every item (9th field 0); an older phone sends nothing, and the line stays
+    showMarket = !(items || []).some((x) => Array.isArray(x) && x[8] === 0);
+    marketChk.checked = showMarket;
     render();
     return { pages: sheetsEl.querySelectorAll(".sheet:not(.empty-sheet)").length, missing };
   };
