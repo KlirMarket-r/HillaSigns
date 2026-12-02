@@ -324,37 +324,41 @@ button { font: inherit; color: inherit; }
 .pharm .carton { top: 127mm; height: 9mm; left: 118mm; right: 12mm; font-size: 5.5mm; }
 .pharm .market { top: 70mm; height: 74mm; left: 4mm; width: 54mm; font-size: 7.4mm; }
 
-/* Shelf signs (מדפים 1, מדפים 2): a third of an A4, a strip of 297 x 70 mm, three per sheet.
-   The sheet is a landscape A4; in print the three strips are turned onto the portrait page together. */
-.shelf-page { position: absolute; top: 0; left: 0; width: 297mm; height: 210mm; }
-.shelf-cut { position: absolute; left: 0; right: 0; border-top: 0.3mm dashed var(--cut); z-index: 2; pointer-events: none; }
-.sign.shelf { position: absolute; left: 0; width: 297mm; height: 70mm; overflow: hidden; overflow: clip; }
+/* Shelf signs (מדפים 1, מדפים 2): a third of an A4, a standing strip of 70 x 297 mm,
+   three side by side on the portrait page, the first one on the right. Everything on it is upright:
+   the logo on top, the name, the price under it, the market line at the bottom. */
+.shelf-cut { position: absolute; top: 0; bottom: 0; border-left: 0.3mm dashed var(--cut); z-index: 2; pointer-events: none; }
+.sign.shelf { position: absolute; top: 0; width: 70mm; height: 297mm; overflow: hidden; overflow: clip; }
 .shelf .sh-block { background: var(--sign-navy); }
 .shelf .sh-field { background: var(--sign-yellow); border: 1.8mm solid var(--sign-red); }
-.shelf .sh-box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5mm; }
+.shelf .sh-box { display: flex; align-items: center; justify-content: center; }
 .shelf .sh-price { display: flex; align-items: center; justify-content: center; }
 .shelf .price-area { margin-top: 0; }
-.shelf .deal-tag { font-size: 0.3em; }
-.shelf .unit { font-size: 0.24em; }
-.shelf .market { display: block; font-size: 4.6mm; line-height: 1.1; white-space: nowrap; }
+.shelf .price { line-height: 0.95; text-align: center; }
+.shelf .price .row { display: block; }
+.shelf .deal-tag { font-size: 0.3em; margin-bottom: 0.22em; }
+.shelf .unit { font-size: 0.24em; margin-top: 0.3em; }
+.shelf .market { font-size: 4.6mm; line-height: 1.15; gap: 0.1em; }
 .shelf .bsd { font-size: 2.6mm; }
-.shelf .code { font-size: 2.6mm; flex-wrap: nowrap; white-space: nowrap; }
-/* מדפים 1: the logo on a navy block on the right, the yellow field beside it */
-.shelf1 .sh-block { top: 0; right: 0; width: 64mm; height: 70mm; }
-.shelf1 .logo { top: 22mm; right: 5mm; width: 54mm; height: 16.65mm; }
-.shelf1 .bsd { top: 4mm; right: 5mm; }
-.shelf1 .code { bottom: 5mm; right: 0; width: 64mm; justify-content: center; }
-.shelf1 .sh-field { top: 3.5mm; bottom: 3.5mm; left: 3.5mm; right: 67.5mm; border-radius: 8mm; }
-.shelf1 .sh-box { top: 8mm; bottom: 8mm; right: 74mm; width: 118mm; }
-.shelf1 .sh-price { top: 8mm; bottom: 8mm; left: 10mm; width: 90mm; }
-/* מדפים 2: a thin navy band with the logo on top, the yellow field under it over the whole width */
-.shelf2 .sh-block { top: 0; left: 0; right: 0; height: 15mm; }
-.shelf2 .logo { top: 2.2mm; right: 8mm; width: 35.5mm; height: 10.95mm; }
-.shelf2 .bsd { top: 2.5mm; right: 2.5mm; font-size: 2.2mm; }
-.shelf2 .code { top: 6.2mm; left: 8mm; justify-content: flex-start; }
-.shelf2 .sh-field { top: 18mm; bottom: 3mm; left: 3mm; right: 3mm; border-radius: 9mm; }
-.shelf2 .sh-box { top: 21mm; bottom: 6mm; right: 10mm; width: 160mm; }
-.shelf2 .sh-price { top: 21mm; bottom: 6mm; left: 10mm; width: 108mm; }
+.shelf .code { font-size: 2.6mm; flex-wrap: nowrap; white-space: nowrap; justify-content: center; left: 0; right: 0; }
+/* מדפים 1: the logo on a navy block on top, the yellow field under it */
+.shelf1 .sh-block { top: 0; left: 0; right: 0; height: 44mm; }
+.shelf1 .bsd { top: 3.5mm; right: 4.5mm; }
+.shelf1 .logo { top: 10mm; left: 6mm; width: 58mm; height: 17.89mm; }
+.shelf1 .code { top: 34.5mm; }
+.shelf1 .sh-field { top: 47.5mm; bottom: 3.5mm; left: 3.5mm; right: 3.5mm; border-radius: 8mm; }
+.shelf1 .sh-box { top: 55mm; height: 95mm; left: 7.5mm; right: 7.5mm; }
+.shelf1 .sh-price { top: 155mm; height: 88mm; left: 7.5mm; right: 7.5mm; }
+.shelf1 .market { top: 248mm; height: 38mm; left: 7.5mm; right: 7.5mm; }
+/* מדפים 2: a thin navy band with the logo on top, the yellow field under it */
+.shelf2 .sh-block { top: 0; left: 0; right: 0; height: 22mm; }
+.shelf2 .bsd { top: 2.5mm; right: 3mm; font-size: 2.2mm; }
+.shelf2 .logo { top: 3mm; left: 14mm; width: 42mm; height: 12.95mm; }
+.shelf2 .code { top: 17.3mm; font-size: 2.3mm; }
+.shelf2 .sh-field { top: 25mm; bottom: 3mm; left: 3mm; right: 3mm; border-radius: 9mm; }
+.shelf2 .sh-box { top: 32mm; height: 108mm; left: 7mm; right: 7mm; }
+.shelf2 .sh-price { top: 145mm; height: 98mm; left: 7mm; right: 7mm; }
+.shelf2 .market { top: 248mm; height: 39mm; left: 7mm; right: 7mm; }
 
 .sign.flash::after {
   content: "";
@@ -622,8 +626,6 @@ button { font: inherit; color: inherit; }
   /* A landscape sign goes onto the portrait page turned on its side, so every page feeds the same way */
   .sheet.land { width: 210mm; height: 297mm; }
   .sheet.land > .sign { position: absolute; top: 0; left: 0; transform-origin: 0 0; transform: translateX(210mm) rotate(90deg); }
-  /* contain: without it, two or more shelf pages make Chrome shrink the whole print to fit their unturned width */
-  .sheet.land > .shelf-page { contain: strict; transform-origin: 0 0; transform: translateX(210mm) rotate(90deg); }
   [data-edit] { outline: none !important; }
   .preview { padding: 0; overflow: visible; background: none; }
   .sheets { zoom: 1 !important; display: block; width: auto; margin: 0; }
@@ -905,9 +907,9 @@ button { font: inherit; color: inherit; }
   const TYPES = {
     stand: { label: "עומד", hint: "שלט עומד: דף A4 שלם לאורך, למקל", nameMin: 9, nameMax: 44, priceMin: 16, priceMax: 64 },
     pharm: { label: "פארם", hint: "שלט פארם: חצי דף, שני שלטים בכל דף", nameMin: 6, nameMax: 28, priceMin: 10, priceMax: 38 },
-    // Shelf signs: a third of a page (a strip of 297 x 70 mm), three per sheet, in two looks
-    shelf1: { label: "מדפים 1", hint: "שלט מדפים 1: שליש דף, שלושה שלטים בכל דף", shelf: true, nameMin: 7, nameMax: 26, priceMin: 10, priceMax: 44 },
-    shelf2: { label: "מדפים 2", hint: "שלט מדפים 2: שליש דף, שלושה שלטים בכל דף", shelf: true, nameMin: 7, nameMax: 26, priceMin: 10, priceMax: 44 },
+    // Shelf signs: a third of a page (a standing strip of 70 x 297 mm), three per sheet, in two looks
+    shelf1: { label: "מדפים 1", hint: "שלט מדפים 1: שליש דף, שלושה שלטים בכל דף", shelf: true, nameMin: 6, nameMax: 17, priceMin: 9, priceMax: 34 },
+    shelf2: { label: "מדפים 2", hint: "שלט מדפים 2: שליש דף, שלושה שלטים בכל דף", shelf: true, nameMin: 6, nameMax: 17, priceMin: 9, priceMax: 34 },
   };
   const SHELF_TYPES = Object.keys(TYPES).filter((t) => TYPES[t].shelf);
   const defaultType = (p) => (p.cat.startsWith("פארם") ? "pharm" : "stand");
@@ -1311,23 +1313,27 @@ button { font: inherit; color: inherit; }
     const name = el("h2", "name");
     name.dir = "auto";
     name.dataset.edit = "name";
-    const market = el("div", "market", "מחיר ממוצע ברשתות השיווק " + marketText(p));
+    const market = el("div", "market");
+    market.append(el("span", null, "מחיר ממוצע ברשתות השיווק"), el("span", null, marketText(p)));
     market.dataset.edit = "market";
     const box = el("div", "sh-box");
-    box.append(name, market);
+    box.append(name);
 
     const area = el("div", "price-area" + (withDeal ? " has-sale" : ""));
     area.dataset.edit = "price";
     const pt = priceText(p, withDeal);
     if (pt.tag) area.append(el("div", "deal-tag", pt.tag));
-    const price = el("div", "price", pt.main);
+    // The strip is narrow, so a sale goes on two lines: "2 ב־" and under it "13 ₪"
+    const price = el("div", "price");
     price.dir = "rtl";
+    if (withDeal) price.append(el("span", "row", p.deal.qty + " ב־"), el("span", "row", plain(p.deal.total) + " ₪"));
+    else price.textContent = pt.main;
     area.append(price);
     if (pt.unit) area.append(el("div", "unit", pt.unit));
     const holder = el("div", "sh-price");
     holder.append(area);
 
-    sign.append(el("div", "sh-block"), logoSvg("logo"), el("div", "bsd", "בס״ד"), el("div", "sh-field"), box, holder);
+    sign.append(el("div", "sh-block"), logoSvg("logo"), el("div", "bsd", "בס״ד"), el("div", "sh-field"), box, holder, market);
 
     const listed = p.group && !solo;
     const codes = [...new Set((listed ? p.group.members : [p]).map((x) => x.barcode).filter(Boolean))];
@@ -1359,8 +1365,7 @@ button { font: inherit; color: inherit; }
       });
       const nameFits = (s) => {
         name.style.fontSize = s + "mm";
-        return name.scrollWidth <= box.clientWidth + 1 &&
-          name.offsetHeight + market.offsetHeight + 1.5 * MM <= box.clientHeight + 1;
+        return name.scrollWidth <= box.clientWidth + 1 && name.offsetHeight <= box.clientHeight + 1;
       };
       let mode = "list", n = T.nameMin;
       for (const md of (listed ? ["list", "title"] : ["list"])) {
@@ -1506,16 +1511,15 @@ button { font: inherit; color: inherit; }
       cutMarks(sheet);
       sheetsEl.append(sheet);
     }
-    // Shelf signs last, three strips per page, with a cut line between them
+    // Shelf signs last: three standing strips per page, the first on the right, with a cut line between them
     for (let i = 0; i < shelf.length; i += 3) {
-      const sheet = el("div", "sheet land"), page = el("div", "shelf-page");
+      const sheet = el("div", "sheet");
       shelf.slice(i, i + 3).forEach((it, k) => {
         const s = signEl(products[it.id], it.type, it.deal, it.solo, it.item || it);
-        s.style.top = (k * 70) + "mm";
-        page.append(s);
+        s.style.right = (k * 70) + "mm";
+        sheet.append(s);
       });
-      [70, 140].forEach((y) => { const c = el("div", "shelf-cut"); c.style.top = y + "mm"; page.append(c); });
-      sheet.append(page);
+      [70, 140].forEach((x) => { const c = el("div", "shelf-cut"); c.style.left = x + "mm"; sheet.append(c); });
       sheetsEl.append(sheet);
     }
   }
