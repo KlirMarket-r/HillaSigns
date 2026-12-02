@@ -324,6 +324,38 @@ button { font: inherit; color: inherit; }
 .pharm .carton { top: 127mm; height: 9mm; left: 118mm; right: 12mm; font-size: 5.5mm; }
 .pharm .market { top: 70mm; height: 74mm; left: 4mm; width: 54mm; font-size: 7.4mm; }
 
+/* Shelf signs (מדפים 1, מדפים 2): a third of an A4, a strip of 297 x 70 mm, three per sheet.
+   The sheet is a landscape A4; in print the three strips are turned onto the portrait page together. */
+.shelf-page { position: absolute; top: 0; left: 0; width: 297mm; height: 210mm; }
+.shelf-cut { position: absolute; left: 0; right: 0; border-top: 0.3mm dashed var(--cut); z-index: 2; pointer-events: none; }
+.sign.shelf { position: absolute; left: 0; width: 297mm; height: 70mm; overflow: hidden; overflow: clip; }
+.shelf .sh-block { background: var(--sign-navy); }
+.shelf .sh-field { background: var(--sign-yellow); border: 1.8mm solid var(--sign-red); }
+.shelf .sh-box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5mm; }
+.shelf .sh-price { display: flex; align-items: center; justify-content: center; }
+.shelf .price-area { margin-top: 0; }
+.shelf .deal-tag { font-size: 0.3em; }
+.shelf .unit { font-size: 0.24em; }
+.shelf .market { display: block; font-size: 4.6mm; line-height: 1.1; white-space: nowrap; }
+.shelf .bsd { font-size: 2.6mm; }
+.shelf .code { font-size: 2.6mm; flex-wrap: nowrap; white-space: nowrap; }
+/* מדפים 1: the logo on a navy block on the right, the yellow field beside it */
+.shelf1 .sh-block { top: 0; right: 0; width: 64mm; height: 70mm; }
+.shelf1 .logo { top: 22mm; right: 5mm; width: 54mm; height: 16.65mm; }
+.shelf1 .bsd { top: 4mm; right: 5mm; }
+.shelf1 .code { bottom: 5mm; right: 0; width: 64mm; justify-content: center; }
+.shelf1 .sh-field { top: 3.5mm; bottom: 3.5mm; left: 3.5mm; right: 67.5mm; border-radius: 8mm; }
+.shelf1 .sh-box { top: 8mm; bottom: 8mm; right: 74mm; width: 118mm; }
+.shelf1 .sh-price { top: 8mm; bottom: 8mm; left: 10mm; width: 90mm; }
+/* מדפים 2: a thin navy band with the logo on top, the yellow field under it over the whole width */
+.shelf2 .sh-block { top: 0; left: 0; right: 0; height: 15mm; }
+.shelf2 .logo { top: 2.2mm; right: 8mm; width: 35.5mm; height: 10.95mm; }
+.shelf2 .bsd { top: 2.5mm; right: 2.5mm; font-size: 2.2mm; }
+.shelf2 .code { top: 6.2mm; left: 8mm; justify-content: flex-start; }
+.shelf2 .sh-field { top: 18mm; bottom: 3mm; left: 3mm; right: 3mm; border-radius: 9mm; }
+.shelf2 .sh-box { top: 21mm; bottom: 6mm; right: 10mm; width: 160mm; }
+.shelf2 .sh-price { top: 21mm; bottom: 6mm; left: 10mm; width: 108mm; }
+
 .sign.flash::after {
   content: "";
   position: absolute; inset: 4mm;
@@ -590,6 +622,8 @@ button { font: inherit; color: inherit; }
   /* A landscape sign goes onto the portrait page turned on its side, so every page feeds the same way */
   .sheet.land { width: 210mm; height: 297mm; }
   .sheet.land > .sign { position: absolute; top: 0; left: 0; transform-origin: 0 0; transform: translateX(210mm) rotate(90deg); }
+  /* contain: without it, two or more shelf pages make Chrome shrink the whole print to fit their unturned width */
+  .sheet.land > .shelf-page { contain: strict; transform-origin: 0 0; transform: translateX(210mm) rotate(90deg); }
   [data-edit] { outline: none !important; }
   .preview { padding: 0; overflow: visible; background: none; }
   .sheets { zoom: 1 !important; display: block; width: auto; margin: 0; }
@@ -759,6 +793,7 @@ button { font: inherit; color: inherit; }
         <dl class="types">
           <dt>עומד</dt><dd>דף A4 שלם לאורך, למקל</dd>
           <dt>פארם</dt><dd>חצי דף, שני שלטים בכל דף</dd>
+          <dt>מדפים 1, מדפים 2</dt><dd>שליש דף (7 ס״מ), שלושה שלטים בכל דף</dd>
         </dl>
         <p>ואת העיצוב: רגיל או משאית הקסמים.</p>
       </div>
@@ -870,7 +905,11 @@ button { font: inherit; color: inherit; }
   const TYPES = {
     stand: { label: "עומד", hint: "שלט עומד: דף A4 שלם לאורך, למקל", nameMin: 9, nameMax: 44, priceMin: 16, priceMax: 64 },
     pharm: { label: "פארם", hint: "שלט פארם: חצי דף, שני שלטים בכל דף", nameMin: 6, nameMax: 28, priceMin: 10, priceMax: 38 },
+    // Shelf signs: a third of a page (a strip of 297 x 70 mm), three per sheet, in two looks
+    shelf1: { label: "מדפים 1", hint: "שלט מדפים 1: שליש דף, שלושה שלטים בכל דף", shelf: true, nameMin: 7, nameMax: 26, priceMin: 10, priceMax: 44 },
+    shelf2: { label: "מדפים 2", hint: "שלט מדפים 2: שליש דף, שלושה שלטים בכל דף", shelf: true, nameMin: 7, nameMax: 26, priceMin: 10, priceMax: 44 },
   };
+  const SHELF_TYPES = Object.keys(TYPES).filter((t) => TYPES[t].shelf);
   const defaultType = (p) => (p.cat.startsWith("פארם") ? "pharm" : "stand");
   // Two designs, chosen per sign like the sign type
   const DESIGNS = { klir: "רגיל", truck: "משאית הקסמים" };
@@ -1035,6 +1074,7 @@ button { font: inherit; color: inherit; }
   const MM = 96 / 25.4;
   const measures = {};
   for (const t of Object.keys(TYPES)) {
+    if (TYPES[t].shelf) continue;
     const wrap = el("div", "measure");
     wrap.setAttribute("aria-hidden", "true");
     const sign = el("div", "sign " + t);
@@ -1158,6 +1198,7 @@ button { font: inherit; color: inherit; }
   }
   const truckMeasures = {};
   for (const t of Object.keys(TYPES)) {
+    if (TYPES[t].shelf) continue;
     const wrap = el("div", "measure");
     wrap.setAttribute("aria-hidden", "true");
     const sign = el("div", "sign truck " + t);
@@ -1253,8 +1294,103 @@ button { font: inherit; color: inherit; }
     return s;
   }
 
+  // ---------- Shelf signs (מדפים 1, מדפים 2): a strip of a third of a page ----------
+  // The name with the market line under it on the right, the price on the left.
+  // The sign is built whole, sized off-screen (the price first, then the name up to 80% of it), and handed back.
+  const shelfWrap = el("div", "measure");
+  shelfWrap.setAttribute("aria-hidden", "true");
+  document.body.append(shelfWrap);
+  function shelfSign(p, type, withDeal, solo, item) {
+    if (!solo) p = lead(p);
+    withDeal = !!(withDeal && p.deal);
+    const T = TYPES[type];
+    const sign = el("article", "sign shelf " + type);
+    sign.dataset.id = p.id;
+    if (item) sign.dataset.item = item.id;
+
+    const name = el("h2", "name");
+    name.dir = "auto";
+    name.dataset.edit = "name";
+    const market = el("div", "market", "מחיר ממוצע ברשתות השיווק " + marketText(p));
+    market.dataset.edit = "market";
+    const box = el("div", "sh-box");
+    box.append(name, market);
+
+    const area = el("div", "price-area" + (withDeal ? " has-sale" : ""));
+    area.dataset.edit = "price";
+    const pt = priceText(p, withDeal);
+    if (pt.tag) area.append(el("div", "deal-tag", pt.tag));
+    const price = el("div", "price", pt.main);
+    price.dir = "rtl";
+    area.append(price);
+    if (pt.unit) area.append(el("div", "unit", pt.unit));
+    const holder = el("div", "sh-price");
+    holder.append(area);
+
+    sign.append(el("div", "sh-block"), logoSvg("logo"), el("div", "bsd", "בס״ד"), el("div", "sh-field"), box, holder);
+
+    const listed = p.group && !solo;
+    const codes = [...new Set((listed ? p.group.members : [p]).map((x) => x.barcode).filter(Boolean))];
+    if (codes.length && codes.length <= 2) {
+      const code = el("div", "code");
+      code.dir = "ltr";
+      code.innerHTML = BARS;
+      codes.forEach((c, i) => {
+        if (i) code.append(el("span", "sep", "·"));
+        code.append(el("span", null, c.replace(/\\/g, "/")));
+      });
+      sign.append(code);
+    }
+
+    // Sizes: worked out once per product and kept
+    const key = "S:" + type + ":" + p.id + ":" + (withDeal ? 1 : 0) + ":" + (solo ? 1 : 0);
+    let f = fitCache.get(key);
+    if (!f) {
+      shelfWrap.append(sign);
+      const best = (min, max, fits) => {
+        if (fits(max)) return max;
+        let lo = min, hi = max;
+        for (let i = 0; i < 14; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
+        return lo;
+      };
+      const S = best(T.priceMin, T.priceMax, (s) => {
+        area.style.fontSize = s + "mm";
+        return area.offsetWidth <= holder.clientWidth + 1 && area.offsetHeight <= holder.clientHeight + 1;
+      });
+      const nameFits = (s) => {
+        name.style.fontSize = s + "mm";
+        return name.scrollWidth <= box.clientWidth + 1 &&
+          name.offsetHeight + market.offsetHeight + 1.5 * MM <= box.clientHeight + 1;
+      };
+      let mode = "list", n = T.nameMin;
+      for (const md of (listed ? ["list", "title"] : ["list"])) {
+        mode = md;
+        setName(name, nameLines(p, md, solo));
+        n = best(T.nameMin, Math.max(T.nameMin, Math.min(T.nameMax, NAME_TO_PRICE * S)), nameFits);
+        if (nameFits(n)) break;
+      }
+      f = { name: Math.floor(n * 10) / 10, price: Math.floor(S * 10) / 10, mode };
+      fitCache.set(key, f);
+      sign.remove();
+    }
+    setName(name, nameLines(p, f.mode, solo));
+    name.style.fontSize = f.name + "mm";
+    area.style.fontSize = f.price + "mm";
+
+    if (item && item.adj) {
+      sign.querySelectorAll("[data-edit]").forEach((e) => {
+        const a = item.adj[e.dataset.edit];
+        if (!a) return;
+        e.style.translate = a.dx + "mm " + a.dy + "mm";
+        e.style.scale = String(a.s);
+      });
+    }
+    return sign;
+  }
+
   // solo: one product of a group sale on its own sign, instead of the group's shared sign
   function signEl(p, type, withDeal, solo, item) {
+    if (TYPES[type].shelf) return shelfSign(p, type, withDeal, solo, item);
     if (item && item.design === "truck") return truckSign(p, type, withDeal, solo, item);
     if (!solo) p = lead(p);
     withDeal = !!(withDeal && p.deal);
@@ -1340,16 +1476,18 @@ button { font: inherit; color: inherit; }
     queue.forEach((it) => {
       if (it.type !== type) return;
       const p = products[it.id];
-      const each = p.group && it.split ? p.group.members.map((m) => ({ id: m.id, deal: it.deal, solo: true, item: it })) : [it];
+      const each = p.group && it.split ? p.group.members.map((m) => ({ id: m.id, deal: it.deal, solo: true, item: it, type: it.type })) : [it];
       for (let k = 0; k < it.qty; k++) each.forEach((x) => list.push(x));
     });
     return list;
   }
+  // Every shelf sign of both looks, in one run, so they share pages
+  const shelfCopies = () => SHELF_TYPES.flatMap((t) => copiesOf(t));
 
   function renderSheets() {
-    const stand = copiesOf("stand"), pharm = copiesOf("pharm");
+    const stand = copiesOf("stand"), pharm = copiesOf("pharm"), shelf = shelfCopies();
     sheetsEl.textContent = "";
-    if (!stand.length && !pharm.length) {
+    if (!stand.length && !pharm.length && !shelf.length) {
       const blank = el("div", "sheet empty-sheet");
       blank.append(el("p", null, "השלטים שייבחרו יופיעו כאן"));
       sheetsEl.append(blank);
@@ -1366,6 +1504,18 @@ button { font: inherit; color: inherit; }
       sheet.append(signEl(products[pharm[i].id], "pharm", pharm[i].deal, pharm[i].solo, pharm[i].item || pharm[i]));
       if (pharm[i + 1]) sheet.append(signEl(products[pharm[i + 1].id], "pharm", pharm[i + 1].deal, pharm[i + 1].solo, pharm[i + 1].item || pharm[i + 1]));
       cutMarks(sheet);
+      sheetsEl.append(sheet);
+    }
+    // Shelf signs last, three strips per page, with a cut line between them
+    for (let i = 0; i < shelf.length; i += 3) {
+      const sheet = el("div", "sheet land"), page = el("div", "shelf-page");
+      shelf.slice(i, i + 3).forEach((it, k) => {
+        const s = signEl(products[it.id], it.type, it.deal, it.solo, it.item || it);
+        s.style.top = (k * 70) + "mm";
+        page.append(s);
+      });
+      [70, 140].forEach((y) => { const c = el("div", "shelf-cut"); c.style.top = y + "mm"; page.append(c); });
+      sheet.append(page);
       sheetsEl.append(sheet);
     }
   }
@@ -1400,7 +1550,7 @@ button { font: inherit; color: inherit; }
       const seg = el("div", "seg");
       seg.setAttribute("role", "radiogroup");
       seg.setAttribute("aria-label", "סוג השלט עבור " + label);
-      ["stand", "pharm"].forEach((t) => {
+      Object.keys(TYPES).forEach((t) => {
         const b = el("button", null, TYPES[t].label);
         b.type = "button";
         b.dataset.act = "type";
@@ -1442,7 +1592,8 @@ button { font: inherit; color: inherit; }
         b.tabIndex = it.design === d ? 0 : -1;
         gseg.append(b);
       });
-      grow.append(gseg);
+      // The shelf signs have their own two looks, so the design choice is not shown for them
+      if (!TYPES[it.type].shelf) grow.append(gseg);
       if (p.deal) {
         const dseg = el("div", "seg deal-seg");
         dseg.setAttribute("role", "radiogroup");
@@ -1483,15 +1634,16 @@ button { font: inherit; color: inherit; }
   }
 
   function renderSummary() {
-    const s = copiesOf("stand").length, m = copiesOf("pharm").length;
-    printBtn.disabled = s + m === 0;
-    if (!s && !m) { summaryEl.textContent = ""; return; }
+    const s = copiesOf("stand").length, m = copiesOf("pharm").length, h = shelfCopies().length;
+    printBtn.disabled = s + m + h === 0;
+    if (!s && !m && !h) { summaryEl.textContent = ""; return; }
     const parts = [];
     if (s) parts.push(count(s, "שלט עומד אחד", "שלטים עומדים"));
     if (m) parts.push(count(m, "שלט פארם אחד", "שלטי פארם"));
-    let text = parts[0];
-    if (parts[1]) text += " " + (/^\d/.test(parts[1]) ? "ו־" : "ו") + parts[1];
-    const pages = s + Math.ceil(m / 2);
+    if (h) parts.push(count(h, "שלט מדפים אחד", "שלטי מדפים"));
+    const last = parts.pop();
+    const text = parts.length ? parts.join(", ") + " " + (/^\d/.test(last) ? "ו־" : "ו") + last : last;
+    const pages = s + Math.ceil(m / 2) + Math.ceil(h / 3);
     summaryEl.textContent = text + " על " + count(pages, "דף אחד", "דפים");
   }
 
@@ -1690,7 +1842,8 @@ button { font: inherit; color: inherit; }
       focusIn(id, 'button[data-deal="' + (it.deal ? "1" : "0") + '"]');
       return;
     }
-    setType(it, it.type === "stand" ? "pharm" : "stand");
+    const kinds = Object.keys(TYPES), step = e.key === "ArrowLeft" || e.key === "ArrowDown" ? 1 : -1;
+    setType(it, kinds[(kinds.indexOf(it.type) + step + kinds.length) % kinds.length]);
     focusIn(id, 'button[data-type="' + it.type + '"]');
   });
 
@@ -1864,7 +2017,7 @@ button { font: inherit; color: inherit; }
     if (target === pickerEl) { pickerEl.insertBefore(queueBox, stampEl); phonePrint.hidden = true; }
     else target.append(queueBox);
   }
-  const signCount = () => copiesOf("stand").length + copiesOf("pharm").length;
+  const signCount = () => copiesOf("stand").length + copiesOf("pharm").length + shelfCopies().length;
   function phoneUpdate() {
     const n = signCount();
     phoneBar.hidden = n === 0;
