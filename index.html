@@ -520,6 +520,7 @@ button { font: inherit; color: inherit; }
 }
 .big-btn:disabled { opacity: .45; }
 .big-btn.ghost { background: #fff; color: var(--navy); box-shadow: inset 0 0 0 1.5px var(--navy); margin-bottom: 8px; }
+.big-btn.pdf { margin-top: 8px; }
 .scanner .tool.on { background: #fff; color: #000; }
 .big-btn svg { width: 20px; height: 20px; }
 .phone-print { position: fixed; inset: 0; z-index: 40; background: #fff; display: flex; flex-direction: column; }
@@ -870,6 +871,10 @@ button { font: inherit; color: inherit; }
     <button class="big-btn" id="phonePrintBtn" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>
       <span id="phonePrintLabel">הדפסה</span>
+    </button>
+    <button class="big-btn pdf" id="phonePdfBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>
+      <span id="phonePdfLabel">שמירת PDF בטלפון</span>
     </button>
     <button class="pp-alt" id="phoneSelfPrint" type="button" hidden>הדפסה מהטלפון עצמו</button>
   </div>
@@ -2094,6 +2099,7 @@ button { font: inherit; color: inherit; }
   const pq = $("pq"), phoneList = $("phoneList"), phoneEmpty = $("phoneEmpty");
   const phoneBar = $("phoneBar"), phoneOpen = $("phoneOpen"), phonePrint = $("phonePrint");
   const phoneSum = $("phoneSum"), phonePrintBtn = $("phonePrintBtn"), toastEl = $("toast");
+  const phonePdfBtn = $("phonePdfBtn"), phonePdfLabel = $("phonePdfLabel");
   const queueBox = queueEl.closest(".queue"), pickerEl = queueBox.parentElement, stampEl = $("stamp");
 
   // The print list is one piece of the page: beside the search on a computer, on its own screen on a phone
@@ -2111,6 +2117,7 @@ button { font: inherit; color: inherit; }
     phoneOpen.append(el("span", "badge", String(n)));
     phoneSum.textContent = "";
     phonePrintBtn.disabled = n === 0;
+    phonePdfBtn.disabled = n === 0;
     if (n === 0 && !phonePrint.hidden && !phoneMode()) phonePrint.hidden = true;
     if (phoneMode()) renderPhone();
   }
@@ -2269,6 +2276,113 @@ button { font: inherit; color: inherit; }
   phonePrintBtn.addEventListener("click", PRINT_TOPIC ? printAtOffice : () => window.print());
   phoneSelfPrint.addEventListener("click", () => window.print());
   if (PRINT_TOPIC) { $("phonePrintLabel").textContent = "הדפסה במשרד"; phoneSelfPrint.hidden = false; }
+
+  // ---------- Phone: save the signs as a PDF on the phone ----------
+  // One tap, and nothing leaves the phone: every sheet is drawn to a picture exactly as it prints
+  // (the sheet's own HTML with this page's CSS, inside an SVG image), the pictures become the A4 pages
+  // of a PDF, and the browser saves the file in the phone's downloads.
+  const PDF_DPI = 200, PDF_NAME = "שמירת PDF בטלפון";
+  const PDF_CSS = [...document.querySelectorAll("style")].map((x) => x.textContent).join("\n") + `
+    .pdf-out { position: relative; width: 210mm; height: 297mm; margin: 0; overflow: hidden; background: #fff;
+      font-family: var(--font); color: var(--text); -webkit-font-smoothing: antialiased; }
+    .pdf-out .sheet { box-shadow: none; margin: 0; }
+    .pdf-out .sheet.land { width: 210mm; height: 297mm; }
+    .pdf-out .sheet.land > .sign { position: absolute; top: 0; left: 0; transform-origin: 0 0; transform: translateX(210mm) rotate(90deg); }
+    .pdf-out .sign.flash::after { display: none; }`;
+  // One sheet as a JPEG of the whole A4 page
+  async function sheetPicture(sheet) {
+    const wrap = document.createElement("div");
+    wrap.className = "pdf-out";
+    wrap.dir = "rtl";
+    wrap.lang = "he";
+    const style = document.createElement("style");
+    style.textContent = PDF_CSS;
+    wrap.append(style);
+    document.querySelectorAll(".logo-defs").forEach((d) => wrap.append(d.cloneNode(true)));
+    wrap.append(sheet.cloneNode(true));
+    const w = 210 * PX_PER_MM, h = 297 * PX_PER_MM;
+    const W = Math.round(210 / 25.4 * PDF_DPI), H = Math.round(297 / 25.4 * PDF_DPI);
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + w + " " + h + '">' +
+      '<foreignObject x="0" y="0" width="' + w + '" height="' + h + '">' + new XMLSerializer().serializeToString(wrap) + "</foreignObject></svg>";
+    const img = new Image();
+    await new Promise((ok, fail) => {
+      img.onload = ok;
+      img.onerror = () => fail(new Error("the sheet could not be drawn"));
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    });
+    const c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, W, H);
+    g.drawImage(img, 0, 0, W, H);
+    const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.92));
+    c.width = c.height = 0;   // gives the picture's memory back at once
+    if (!blob) throw new Error("the picture could not be made");
+    return { w: W, h: H, bytes: new Uint8Array(await blob.arrayBuffer()) };
+  }
+  // A PDF of A4 pages, one picture over each whole page. Pages that are the same share one picture.
+  function buildPdf(pages) {
+    const enc = new TextEncoder(), chunks = [], at = [];
+    let size = 0;
+    const put = (x) => { const b = typeof x === "string" ? enc.encode(x) : x; chunks.push(b); size += b.length; };
+    const obj = (n, body) => { at[n] = size; put(n + " 0 obj\n" + body + "\nendobj\n"); };
+    const pics = [...new Set(pages)], first = 3 + pics.length, total = first + 2 * pages.length;
+    const picNo = new Map(pics.map((p, i) => [p, 3 + i]));
+    put("%PDF-1.4\n");
+    obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
+    obj(2, "<< /Type /Pages /Count " + pages.length + " /Kids [" + pages.map((p, i) => (first + 2 * i) + " 0 R").join(" ") + "] >>");
+    pics.forEach((p) => {
+      at[picNo.get(p)] = size;
+      put(picNo.get(p) + " 0 obj\n<< /Type /XObject /Subtype /Image /Width " + p.w + " /Height " + p.h +
+        " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + p.bytes.length + " >>\nstream\n");
+      put(p.bytes);
+      put("\nendstream\nendobj\n");
+    });
+    const draw = "q 595.28 0 0 841.89 0 0 cm /Im0 Do Q";
+    pages.forEach((p, i) => {
+      const n = first + 2 * i;
+      obj(n, "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 " + picNo.get(p) + " 0 R >> >> /Contents " + (n + 1) + " 0 R >>");
+      obj(n + 1, "<< /Length " + draw.length + " >>\nstream\n" + draw + "\nendstream");
+    });
+    const xref = size;
+    put("xref\n0 " + total + "\n0000000000 65535 f \n");
+    for (let n = 1; n < total; n++) put(String(at[n]).padStart(10, "0") + " 00000 n \n");
+    put("trailer\n<< /Size " + total + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF\n");
+    return new Blob(chunks, { type: "application/pdf" });
+  }
+  let savingPdf = false;
+  async function savePdf() {
+    const sheets = [...sheetsEl.querySelectorAll(".sheet:not(.empty-sheet)")];
+    if (savingPdf || !sheets.length) return;
+    savingPdf = true;
+    phonePdfBtn.disabled = true;
+    try {
+      const made = new Map(), pages = [];
+      for (let i = 0; i < sheets.length; i++) {
+        phonePdfLabel.textContent = "מכין PDF… " + (i + 1) + "/" + sheets.length;
+        const key = sheets[i].outerHTML;
+        if (!made.has(key)) made.set(key, await sheetPicture(sheets[i]));
+        pages.push(made.get(key));
+      }
+      const d = new Date(), two = (n) => String(n).padStart(2, "0");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(buildPdf(pages));
+      a.download = "signs-" + two(d.getDate()) + "-" + two(d.getMonth() + 1) + "-" + d.getFullYear() + "-" + two(d.getHours()) + two(d.getMinutes()) + ".pdf";
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      toast("ה־PDF נשמר בהורדות של הטלפון");
+    } catch (e) {
+      toast("ה־PDF לא נוצר. לוחצים שוב.");
+    } finally {
+      savingPdf = false;
+      phonePdfLabel.textContent = PDF_NAME;
+      phonePdfBtn.disabled = queue.length === 0;
+    }
+  }
+  phonePdfBtn.addEventListener("click", savePdf);
 
   // ---------- Camera scanning ----------
   // Uses the browser's own barcode reader when it has one (Chrome on Android);
