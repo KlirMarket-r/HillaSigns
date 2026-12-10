@@ -23,7 +23,7 @@
   --sign-navy: #080088;     /* the band, from the office artwork */
   --sign-red: #FF3030;      /* the bubble edge */
   --sign-yellow: #FFFA9A;   /* the bubble */
-  --sign-sale: #D9101B;     /* sale badge and sale price: a deeper red that reads well on the yellow */
+  --sign-sale: #D9101B;     /* the sale price: a deeper red that reads well on the yellow */
   --text: #1D1D1F;
   --secondary: #6E6E73;
   --hairline: #D2D2D7;
@@ -218,8 +218,8 @@ button { font: inherit; color: inherit; }
 .nt-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--secondary); }
 .nt-seg { display: flex; }
 .nt-seg button { flex: 1 1 auto; padding: 6px 4px; white-space: nowrap; }
-/* A chosen type (anything but אוטומטי) is a mode that stays on, so it shows in navy */
-.nt-seg button[aria-checked="true"]:not([data-val=""]) { background: var(--navy); color: #fff; }
+/* The chosen type stays on for every product picked next, so it shows in navy */
+.seg.nt-seg button[aria-checked="true"] { background: var(--navy); color: #fff; }
 /* One checkbox for every sign: with or without the "מחיר ממוצע ברשתות השיווק" line */
 .opt-check { display: flex; align-items: center; gap: 9px; padding: 10px 0 9px; border-bottom: 1px solid var(--hairline-soft); font-size: 14.5px; cursor: pointer; }
 .opt-check input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--navy); cursor: pointer; }
@@ -247,15 +247,6 @@ button { font: inherit; color: inherit; }
   box-shadow: 0 1px 3px rgba(0, 0, 0, .08), 0 12px 32px rgba(0, 0, 0, .10);
   overflow: hidden;
   overflow: clip;
-}
-.sheet .cut {
-  position: absolute; inset-inline: 0; top: 148.5mm;
-  border-top: 0.3mm dashed var(--cut);
-}
-.sheet .scissors {
-  position: absolute; top: 148.5mm; inset-inline-start: 8mm;
-  width: 6mm; height: 6mm; margin-top: -3mm;
-  padding: 0.5mm; background: #fff; color: var(--cut);
 }
 .empty-sheet p {
   position: absolute; inset: 0;
@@ -294,13 +285,8 @@ button { font: inherit; color: inherit; }
    With a sale, the sale ("2 ב־30 ₪") is the main line and the unit price goes small underneath. */
 .price-area { display: flex; flex-direction: column; align-items: center; justify-content: center; margin-top: 0.12em; }
 .price { font-size: 1em; font-weight: 700; line-height: 0.9; white-space: nowrap; letter-spacing: -0.02em; }
-/* A sale says so loudly: a red "מבצע!" badge, the sale itself as the big line in red,
-   and only the unit price small underneath */
-.deal-tag {
-  font-size: 0.36em; font-weight: 800; line-height: 1; white-space: nowrap;
-  color: #fff; background: var(--sign-sale);
-  padding: 0.14em 0.55em 0.2em; border-radius: 0.3em; margin-bottom: 0.16em;
-}
+/* A sale: the sale itself as the big line in red, and only the unit price small underneath.
+   The word "מבצע" is not written on the sign. */
 .has-sale .price { color: var(--sign-sale); }
 .unit { font-size: 0.3em; font-weight: 700; line-height: 1; margin-top: 0.22em; white-space: nowrap; }
 /* "מחיר ממוצע ברשתות השיווק": our price plus 20% to plus 30% */
@@ -325,16 +311,6 @@ button { font: inherit; color: inherit; }
 .stand .carton { top: 225mm; height: 12mm; left: 84mm; right: 16mm; font-size: 8.5mm; }
 .stand .market { top: 253mm; height: 36mm; left: 14mm; right: 14mm; font-size: 10mm; }
 
-/* Pharm sign: half an A4, two per sheet */
-.sign.pharm { width: 210mm; height: 148.5mm; }
-.pharm .band { height: 58.88mm; }
-.pharm .bsd { top: 4mm; right: 5mm; font-size: 2.8mm; }
-.pharm .logo { top: 10mm; left: 5.2mm; width: 66mm; height: 20.4mm; }
-.pharm .code { top: 42mm; left: 6mm; right: 150mm; justify-content: flex-start; font-size: 2.8mm; }
-.pharm .copy { top: 33mm; height: 86mm; left: 80mm; right: 16mm; }
-.pharm .carton { top: 127mm; height: 9mm; left: 118mm; right: 12mm; font-size: 5.5mm; }
-.pharm .market { top: 70mm; height: 74mm; left: 4mm; width: 54mm; font-size: 7.4mm; }
-
 /* Shelf signs (מדפים 1, מדפים 2): a strip as wide as the A4 page and 7 cm tall (210 x 70 mm),
    four on a portrait page, one under the other, with cut lines between them. */
 .shelf-cut { position: absolute; left: 0; right: 0; border-top: 0.3mm dashed var(--cut); z-index: 2; pointer-events: none; }
@@ -344,7 +320,6 @@ button { font: inherit; color: inherit; }
 .shelf .sh-box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5mm; }
 .shelf .sh-price { display: flex; align-items: center; justify-content: center; }
 .shelf .price-area { margin-top: 0; }
-.shelf .deal-tag { font-size: 0.3em; }
 .shelf .unit { font-size: 0.24em; }
 .shelf .market { display: block; font-size: 4mm; line-height: 1.1; white-space: nowrap; }
 .shelf .bsd { font-size: 2.6mm; }
@@ -380,7 +355,7 @@ button { font: inherit; color: inherit; }
 }
 
 /* ---------- Adjusting a sign by hand ----------
-   Any text on a sign in the preview can be picked, dragged and resized.
+   Any text on a sign in the preview can be picked, typed over, dragged and resized.
    The change applies to every copy of that sign and is printed as shown. */
 .preview [data-edit] { cursor: grab; touch-action: none; border-radius: 1.5mm; }
 .preview [data-edit]:hover { outline: 0.5mm dashed rgba(8, 0, 136, .55); outline-offset: 1.2mm; }
@@ -402,15 +377,21 @@ button { font: inherit; color: inherit; }
 }
 .edit-bar button:hover { background: #E3E3E8; }
 .edit-bar button.size { min-width: 40px; font-size: 16px; }
-.edit-bar .group { display: inline-flex; gap: 6px; align-items: center; }
+.edit-bar .group { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* The wording of the picked text: typed here, shown on the sign at once */
+.edit-bar input.edit-text {
+  font: inherit; font-size: 15px; font-weight: 600; color: var(--text);
+  border: 1px solid #C7C7CC; border-radius: 8px; background: #fff;
+  padding: 6px 10px; min-width: 80px; max-width: 340px; field-sizing: content;
+}
+.edit-bar input.edit-text:focus { outline: 2px solid var(--navy); outline-offset: 1px; }
 .edit-bar .group[hidden] { display: none; }
 @media (max-width: 860px) { .edit-bar { top: -20px; margin: -20px -16px 16px; } }
 
 /* ---------- The משאית הקסמים design ----------
    A landscape sign: the logo and the product name on white, the price in white on a navy panel.
-   Everything is measured in --u, so the half-page (pharm) sign is the same design at 70.7%. */
+   Everything is measured in --u (1 mm on the full page). */
 .sign.truck { --u: 1mm; width: calc(297 * var(--u)); height: calc(210 * var(--u)); background: #fff; color: #05305c; font-family: var(--font); }
-.sign.truck.pharm { --u: 0.70707mm; }
 .t-tile { left: calc(13 * var(--u)); top: calc(13 * var(--u)); width: calc(153 * var(--u)); height: calc(184 * var(--u)); background: #05305c; border-radius: calc(9 * var(--u)); }
 .t-logo { right: calc(14 * var(--u)); top: calc(15 * var(--u)); width: calc(104 * var(--u)); height: calc(50.05 * var(--u)); display: block; }
 .t-name-box { right: calc(13 * var(--u)); top: calc(70 * var(--u)); width: calc(106 * var(--u)); height: calc(114 * var(--u)); display: flex; align-items: center; justify-content: center; }
@@ -419,7 +400,6 @@ button { font: inherit; color: inherit; }
 .t-name .line + .line { margin-top: 0.12em; }
 .t-copy { left: calc(23 * var(--u)); top: calc(25 * var(--u)); width: calc(133 * var(--u)); height: calc(160 * var(--u)); display: flex; align-items: center; justify-content: center; }
 .t-block { display: flex; flex-direction: column; align-items: center; color: #fff; }
-.t-tag { font-size: 0.15em; font-weight: 800; line-height: 1; white-space: nowrap; color: #05305c; background: #21bfcc; border-radius: 999px; padding: 0.28em 1.1em 0.36em; margin-bottom: 0.55em; }
 .t-main { display: flex; align-items: flex-end; gap: 0.1em; white-space: nowrap; }
 .t-qty { font-size: 0.5em; font-weight: 800; line-height: 1; padding-bottom: 0.2em; }
 .t-price { display: inline-flex; align-items: flex-start; font-weight: 800; line-height: 0.82; letter-spacing: -0.02em; }
@@ -506,7 +486,6 @@ button { font: inherit; color: inherit; }
 .phone-next { margin: 0; padding: 10px 14px 12px; background: var(--mist); border-bottom: 1px solid var(--hairline); }
 .phone-next .nt-seg { background: #fff; box-shadow: 0 0 0 1px var(--hairline); }
 .phone-next .nt-seg button { padding: 9px 2px; font-size: 14.5px; }
-.phone-next .nt-seg button[aria-checked="true"][data-val=""] { background: var(--fill); box-shadow: none; }
 .phone-print .opt-check { font-size: 16px; padding: 12px 0; }
 .phone-print .opt-check input { width: 22px; height: 22px; }
 .card { cursor: pointer; }
@@ -814,7 +793,6 @@ button { font: inherit; color: inherit; }
         <p>לכל מוצר בוחרים סוג שלט:</p>
         <dl class="types">
           <dt>עומד</dt><dd>דף A4 שלם לאורך, למקל</dd>
-          <dt>פארם</dt><dd>חצי דף, שני שלטים בכל דף</dd>
           <dt>מדפים 1, מדפים 2</dt><dd>רצועה ברוחב הדף, 7 ס״מ גובה, ארבעה שלטים בכל דף</dd>
         </dl>
         <p>ואת העיצוב: רגיל או משאית הקסמים.</p>
@@ -828,11 +806,12 @@ button { font: inherit; color: inherit; }
 
   <main class="preview" id="preview" aria-label="תצוגה מקדימה של הדפים">
     <div class="edit-bar" id="editBar" hidden>
-      <span class="tip" id="editTip">טיפ: לוחצים על טקסט בשלט כדי להזיז אותו או לשנות את הגודל שלו.</span>
+      <span class="tip" id="editTip">טיפ: לוחצים על טקסט בשלט כדי לשנות אותו, להזיז אותו או לשנות את הגודל שלו.</span>
       <span class="group" id="editTools" hidden>
+        <span class="group" id="editTexts"></span>
         <button class="size" type="button" data-edit-act="smaller" aria-label="הקטנה" title="הקטנה (מקש −)">A−</button>
         <button class="size" type="button" data-edit-act="bigger" aria-label="הגדלה" title="הגדלה (מקש +)">A+</button>
-        <button type="button" data-edit-act="reset" title="מחזיר את הטקסט הזה למקום ולגודל המקוריים">איפוס הטקסט</button>
+        <button type="button" data-edit-act="reset" title="מחזיר את הטקסט הזה לנוסח, למקום ולגודל המקוריים">איפוס הטקסט</button>
         <button type="button" data-edit-act="resetSign" title="מחזיר את כל הטקסטים בשלט הזה">איפוס השלט</button>
         <button type="button" data-edit-act="done">סיום</button>
       </span>
@@ -930,7 +909,6 @@ button { font: inherit; color: inherit; }
   // Sizes in mm. The text is fitted between min and max for each sign.
   const TYPES = {
     stand: { label: "עומד", hint: "שלט עומד: דף A4 שלם לאורך, למקל", nameMin: 9, nameMax: 44, priceMin: 16, priceMax: 64 },
-    pharm: { label: "פארם", hint: "שלט פארם: חצי דף, שני שלטים בכל דף", nameMin: 6, nameMax: 28, priceMin: 10, priceMax: 38 },
     // Shelf signs: a strip as wide as the page and 7 cm tall (210 x 70 mm), four per sheet, in two looks
     shelf1: { label: "מדפים 1", hint: "שלט מדפים 1: רצועה ברוחב הדף, 7 ס״מ גובה, ארבעה שלטים בכל דף", shelf: true, nameMin: 6, nameMax: 22, priceMin: 9, priceMax: 40 },
     shelf2: { label: "מדפים 2", hint: "שלט מדפים 2: רצועה ברוחב הדף, 7 ס״מ גובה, ארבעה שלטים בכל דף", shelf: true, nameMin: 6, nameMax: 22, priceMin: 9, priceMax: 40 },
@@ -938,7 +916,6 @@ button { font: inherit; color: inherit; }
   const SHELF_TYPES = Object.keys(TYPES).filter((t) => TYPES[t].shelf);
   // Four strips of 70 mm on the 297 mm page, the 17 mm left over split above and below
   const SHELF_PER_PAGE = 4, SHELF_H = 70, SHELF_TOP = 8.5;
-  const defaultType = (p) => (p.cat.startsWith("פארם") ? "pharm" : "stand");
   // Two designs, chosen per sign like the sign type
   const DESIGNS = { klir: "רגיל", truck: "משאית הקסמים" };
   const defaultDesign = (p) => (p.cat.startsWith("משאית הקסמים") ? "truck" : "klir");
@@ -947,7 +924,6 @@ button { font: inherit; color: inherit; }
   // The speech bubble of each sign type, traced from the office artwork, in mm
   const BUBBLE = {
     stand: { box: "0 0 210 297", edge: "M190.39,79.82 L186.39,77.26 L182.52,75.64 L178.22,74.75 L173.76,74.58 L25.69,91.24 L19.31,92.42 L14.85,94.34 L10.77,97.16 L7.27,100.88 L4.47,105.59 L2.71,111.23 L2.38,116.72 L2.74,119.99 L27.18,209.53 L29.47,214.36 L31.98,217.78 L34.12,219.90 L38.41,222.88 L42.33,224.60 L45.74,225.54 L48.12,225.85 L55.99,226.03 L57.54,226.63 L58.67,227.66 L59.33,228.99 L59.52,230.62 L57.95,246.96 L58.31,248.57 L59.22,249.80 L61.19,250.48 L62.97,249.96 L85.55,231.26 L89.99,228.55 L94.16,226.98 L97.72,226.22 L100.54,226.02 L174.21,226.02 L178.22,225.82 L183.12,224.66 L187.59,222.61 L191.58,219.67 L194.79,216.22 L196.59,213.40 L198.25,209.83 L199.35,205.67 L199.74,201.22 L199.60,97.86 L198.72,92.37 L197.00,87.91 L195.51,85.39 L193.40,82.64Z", fill: "M186.23,85.05 L182.97,83.04 L179.85,81.88 L175.54,81.30 L171.53,81.56 L24.06,98.19 L19.60,99.46 L17.23,100.68 L15.15,102.20 L12.27,105.43 L10.08,109.59 L9.09,114.49 L9.42,119.10 L33.40,206.41 L34.61,209.53 L37.03,213.10 L40.40,216.07 L42.77,217.43 L44.85,218.24 L48.56,219.00 L54.65,219.06 L57.92,219.43 L60.30,220.29 L62.67,221.93 L64.96,224.68 L66.21,227.95 L66.37,231.36 L65.75,237.87 L66.00,238.40 L82.72,224.84 L88.37,221.74 L91.78,220.50 L94.75,219.77 L101.58,219.04 L176.88,219.02 L179.85,218.51 L182.38,217.62 L184.88,216.26 L187.13,214.52 L189.59,211.76 L191.25,208.94 L192.38,205.67 L192.81,202.85 L192.77,98.01 L192.34,94.59 L190.93,90.73 L188.99,87.76Z" },
-    pharm: { box: "0 0 210 148.5", edge: "M197.56,18.36 L194.54,16.43 L191.35,15.17 L187.97,14.50 L184.42,14.49 L70.89,27.11 L67.34,27.97 L65.20,28.83 L62.72,30.32 L60.59,32.08 L58.86,34.01 L56.82,37.38 L55.50,41.12 L55.08,44.85 L55.45,48.58 L73.97,115.20 L75.49,118.40 L77.52,121.24 L79.95,123.45 L82.44,125.07 L85.46,126.38 L88.12,127.03 L95.94,127.48 L97.00,127.95 L97.80,128.71 L98.32,129.77 L98.41,131.55 L97.28,143.27 L97.63,144.49 L98.43,145.47 L99.32,145.75 L100.78,145.56 L118.68,130.92 L122.06,129.04 L125.79,127.80 L131.12,127.29 L188.15,127.25 L191.52,126.57 L194.90,125.17 L197.92,123.16 L200.82,120.18 L203.34,115.73 L204.48,110.94 L204.49,31.88 L203.89,27.79 L202.60,24.41 L200.17,20.86Z", fill: "M194.37,22.23 L192.23,20.91 L189.75,19.93 L187.44,19.48 L184.77,19.48 L72.66,31.93 L68.40,32.92 L66.27,34.00 L64.49,35.34 L62.29,37.92 L60.90,40.76 L60.25,43.96 L60.49,47.51 L78.53,112.36 L79.55,115.02 L80.90,117.16 L83.50,119.65 L86.52,121.29 L89.90,122.10 L94.87,122.14 L97.01,122.43 L98.96,123.09 L100.74,124.30 L102.42,126.22 L103.45,128.70 L103.71,130.66 L103.20,135.97 L103.38,136.54 L116.37,126.23 L120.63,124.02 L125.08,122.71 L130.94,122.13 L187.44,122.12 L191.35,121.16 L194.54,119.26 L196.44,117.33 L197.78,115.38 L198.78,113.07 L199.33,110.23 L199.34,32.05 L198.96,29.21 L197.96,26.55 L196.59,24.41Z" },
   };
 
   const $ = (id) => document.getElementById(id);
@@ -1058,11 +1034,26 @@ button { font: inherit; color: inherit; }
   }
   // The number as the office writes it: 17, 3.9, 9.95
   const plain = (p) => String(Math.round(p * 100) / 100);
+  // Every text on a sign, as the app writes it. Hilla can type over each one (the text box above the preview):
+  // her wording is kept on the list item (item.txt) and wins over the app's.
+  const SIGN_TEXT = {
+    name: (p) => p.name,
+    price: (p) => plain(p.price) + " ₪",
+    sale: (p) => (p.deal ? p.deal.qty + " ב־" + plain(p.deal.total) + " ₪" : ""),
+    unit: (p) => plain(p.price) + " ₪ ליחידה",
+    market: () => "מחיר ממוצע ברשתות השיווק",
+    range: (p) => marketText(p),
+    carton: (p) => { const c = cartonOf(p); return c ? plain(c.price) + " ₪ לקרטון" : ""; },
+  };
+  const textOf = (p, ov, key) => (ov && ov[key] != null ? ov[key] : SIGN_TEXT[key](p));
+  // A group sale's sign lists several products, so its wording is not typed over
+  const ovOf = (item, p) => (item && item.txt && !p.group ? item.txt : null);
+  const ovKey = (ov) => (ov && Object.keys(ov).length ? ":" + JSON.stringify(ov) : "");
   // What the price block says: with a sale, "2 ב־30 ₪" big and the unit price small under it
-  function priceText(p, withDeal) {
+  function priceText(p, withDeal, ov) {
     return withDeal
-      ? { tag: "מבצע", main: p.deal.qty + " ב־" + plain(p.deal.total) + " ₪", unit: plain(p.price) + " ₪ ליחידה" }
-      : { tag: "", main: plain(p.price) + " ₪", unit: "" };
+      ? { main: textOf(p, ov, "sale"), unit: textOf(p, ov, "unit") }
+      : { main: textOf(p, ov, "price"), unit: "" };
   }
   // Average supermarket price: 20% to 30% above ours, to one decimal
   const r1 = (x) => String(Math.round(x * 10) / 10);
@@ -1110,13 +1101,13 @@ button { font: inherit; color: inherit; }
     name.dir = "auto";
     const area = el("div", "price-area"), price = el("div", "price");
     price.dir = "rtl";
-    const tag = el("div", "deal-tag"), unit = el("div", "unit");
-    area.append(tag, price, unit);
+    const unit = el("div", "unit");
+    area.append(price, unit);
     copy.append(name, area);
     sign.append(copy);
     wrap.append(sign);
     document.body.append(wrap);
-    measures[t] = { sign, copy, name, area, price, tag, unit };
+    measures[t] = { sign, copy, name, area, price, unit };
   }
   const fitCache = new Map();
 
@@ -1131,21 +1122,22 @@ button { font: inherit; color: inherit; }
     if (lines.length === 1) node.textContent = keepTogether(lines[0]);
     else lines.forEach((t) => node.append(el("span", "line", t)));
   }
+  // The name as it goes on the sign: Hilla's own wording when she typed one
+  const namesFor = (p, mode, solo, ov) => (ov && ov.name != null ? [ov.name] : nameLines(p, mode, solo));
 
-  function fitFor(p, type, withDeal, solo) {
-    const key = type + ":" + p.id + ":" + (withDeal ? 1 : 0) + ":" + (solo ? 1 : 0);
+  function fitFor(p, type, withDeal, solo, ov) {
+    const key = type + ":" + p.id + ":" + (withDeal ? 1 : 0) + ":" + (solo ? 1 : 0) + ovKey(ov);
     if (fitCache.has(key)) return fitCache.get(key);
     const T = TYPES[type], m = measures[type];
     const W = m.copy.clientWidth, H = m.copy.clientHeight;
-    const pt = priceText(p, withDeal);
+    const pt = priceText(p, withDeal, ov);
     m.price.textContent = pt.main;
-    m.tag.textContent = pt.tag; m.tag.style.display = pt.tag ? "" : "none";
     m.unit.textContent = pt.unit; m.unit.style.display = pt.unit ? "" : "none";
 
     // Height the price block takes at price size S, or -1 if it is too wide
     const priceAt = (S) => {
       m.area.style.fontSize = S + "mm";
-      if (m.price.offsetWidth > W + 1 || m.unit.offsetWidth > W + 1 || m.tag.offsetWidth > W + 1) return -1;
+      if (m.price.offsetWidth > W + 1 || m.unit.offsetWidth > W + 1) return -1;
       return m.area.offsetHeight + parseFloat(getComputedStyle(m.area).marginTop);
     };
     // Biggest name size up to cap that fits the width and the height left over
@@ -1164,7 +1156,7 @@ button { font: inherit; color: inherit; }
     let best = null, mode = "list";
     for (const md of (p.group && !solo ? ["list", "title"] : ["list"])) {
       mode = md;
-      setName(m.name, nameLines(p, md, solo));
+      setName(m.name, namesFor(p, md, solo, ov));
       let lo = T.priceMin, hi = T.priceMax;
       const tryS = (S) => {
         const ph = priceAt(S);
@@ -1208,19 +1200,32 @@ button { font: inherit; color: inherit; }
     if (ag) s.append(el("span", "dec", "." + String(ag).padStart(2, "0")));
     return s;
   }
-  function truckBlock(p, withDeal) {
+  function truckBlock(p, withDeal, ov) {
     const b = el("div", "t-block");
     const main = el("div", "t-main");
     main.dir = "rtl";
-    if (withDeal) {
-      b.append(el("div", "t-tag", "מבצע"));
-      main.append(el("span", "t-qty", p.deal.qty + " ב־"), truckPrice(p.deal.total));
-    } else main.append(truckPrice(p.price));
+    const typed = ov ? ov[withDeal ? "sale" : "price"] : null;
+    if (typed != null) {
+      // Hilla's own wording: a number with ₪ at its end is drawn as the price, what comes before it stays text
+      const m = typed.includes("₪") ? /^(.*?)₪?\s*(\d+(?:\.\d+)?)\s*₪?\s*$/.exec(typed) : null;
+      if (m) {
+        if (m[1].trim()) main.append(el("span", "t-qty", m[1].trim()));
+        main.append(truckPrice(Number(m[2])));
+      } else if (typed.trim()) {
+        const t = el("span", "t-price", typed.trim());
+        t.dir = "auto";
+        main.append(t);
+      }
+    } else if (withDeal) main.append(el("span", "t-qty", p.deal.qty + " ב־"), truckPrice(p.deal.total));
+    else main.append(truckPrice(p.price));
     b.append(main);
     if (withDeal) {
-      const u = el("div", "t-unit");
-      u.append(ltr(money(p.price)), document.createTextNode(" ליחידה"));
-      b.append(u);
+      const u = el("div", "t-unit"), typedUnit = ov ? ov.unit : null;
+      const m = typedUnit != null ? /^\s*(\d+(?:\.\d+)?)\s*₪\s*(.*)$/.exec(typedUnit) : null;
+      if (typedUnit == null) u.append(ltr(money(p.price)), document.createTextNode(" ליחידה"));
+      else if (m) u.append(ltr(money(Number(m[1]))), document.createTextNode(" " + m[2]));
+      else u.textContent = typedUnit;
+      if (typedUnit == null || typedUnit.trim()) b.append(u);
     }
     return b;
   }
@@ -1239,8 +1244,8 @@ button { font: inherit; color: inherit; }
     document.body.append(wrap);
     truckMeasures[t] = { nameBox, name, copy };
   }
-  function fitTruck(p, type, withDeal, solo) {
-    const key = "T:" + type + ":" + p.id + ":" + (withDeal ? 1 : 0) + ":" + (solo ? 1 : 0);
+  function fitTruck(p, type, withDeal, solo, ov) {
+    const key = "T:" + type + ":" + p.id + ":" + (withDeal ? 1 : 0) + ":" + (solo ? 1 : 0) + ovKey(ov);
     if (fitCache.has(key)) return fitCache.get(key);
     const m = truckMeasures[type];
     const bestOf = (node, min, max, fits) => {
@@ -1255,13 +1260,13 @@ button { font: inherit; color: inherit; }
     let mode = "list", n = 0;
     for (const md of (p.group && !solo ? ["list", "title"] : ["list"])) {
       mode = md;
-      setName(m.name, nameLines(p, md, solo));
+      setName(m.name, namesFor(p, md, solo, ov));
       n = bestOf(m.name, TRUCK.nameMin, TRUCK.nameMax, nameFits);
       if (n) break;
     }
     if (!n) n = TRUCK.nameMin;
     m.copy.textContent = "";
-    const block = truckBlock(p, withDeal);
+    const block = truckBlock(p, withDeal, ov);
     m.copy.append(block);
     const S = bestOf(block, TRUCK.priceMin, TRUCK.priceMax, () =>
       block.offsetWidth <= m.copy.clientWidth + 1 && block.offsetHeight <= m.copy.clientHeight + 1) || TRUCK.priceMin;
@@ -1272,17 +1277,18 @@ button { font: inherit; color: inherit; }
   function truckSign(p, type, withDeal, solo, item) {
     if (!solo) p = lead(p);
     withDeal = !!(withDeal && p.deal);
-    const f = fitTruck(p, type, withDeal, solo);
+    const ov = ovOf(item, p);
+    const f = fitTruck(p, type, withDeal, solo, ov);
     const sign = el("article", "sign truck " + type);
     sign.dataset.id = p.id;
     if (item) sign.dataset.item = item.id;
     const nameBox = el("div", "t-name-box"), name = el("h2", "t-name");
-    setName(name, nameLines(p, f.mode, solo));
+    setName(name, namesFor(p, f.mode, solo, ov));
     name.dir = "auto";
     name.style.fontSize = U(f.name);
     name.dataset.edit = "name";
     nameBox.append(name);
-    const copy = el("div", "t-copy"), block = truckBlock(p, withDeal);
+    const copy = el("div", "t-copy"), block = truckBlock(p, withDeal, ov);
     block.style.fontSize = U(f.price);
     block.dataset.edit = "price";
     copy.append(block);
@@ -1331,7 +1337,7 @@ button { font: inherit; color: inherit; }
   function shelfSign(p, type, withDeal, solo, item) {
     if (!solo) p = lead(p);
     withDeal = !!(withDeal && p.deal);
-    const T = TYPES[type];
+    const T = TYPES[type], ov = ovOf(item, p);
     const sign = el("article", "sign shelf " + type);
     sign.dataset.id = p.id;
     if (item) sign.dataset.item = item.id;
@@ -1342,13 +1348,12 @@ button { font: inherit; color: inherit; }
     const box = el("div", "sh-box");
     box.append(name);
     // The market line, unless the checkbox above the list is off
-    const market = showMarket ? el("div", "market", "מחיר ממוצע ברשתות השיווק " + marketText(p)) : null;
+    const market = showMarket ? el("div", "market", [textOf(p, ov, "market"), textOf(p, ov, "range")].filter(Boolean).join(" ")) : null;
     if (market) { market.dataset.edit = "market"; box.append(market); }
 
     const area = el("div", "price-area" + (withDeal ? " has-sale" : ""));
     area.dataset.edit = "price";
-    const pt = priceText(p, withDeal);
-    if (pt.tag) area.append(el("div", "deal-tag", pt.tag));
+    const pt = priceText(p, withDeal, ov);
     const price = el("div", "price", pt.main);
     price.dir = "rtl";
     area.append(price);
@@ -1372,7 +1377,7 @@ button { font: inherit; color: inherit; }
     }
 
     // Sizes: worked out once per product and kept
-    const key = "S:" + type + ":" + p.id + ":" + (withDeal ? 1 : 0) + ":" + (solo ? 1 : 0) + ":" + (market ? 1 : 0);
+    const key = "S:" + type + ":" + p.id + ":" + (withDeal ? 1 : 0) + ":" + (solo ? 1 : 0) + ":" + (market ? 1 : 0) + ovKey(ov);
     let f = fitCache.get(key);
     if (!f) {
       shelfWrap.append(sign);
@@ -1394,7 +1399,7 @@ button { font: inherit; color: inherit; }
       let mode = "list", n = T.nameMin;
       for (const md of (listed ? ["list", "title"] : ["list"])) {
         mode = md;
-        setName(name, nameLines(p, md, solo));
+        setName(name, namesFor(p, md, solo, ov));
         n = best(T.nameMin, Math.max(T.nameMin, Math.min(T.nameMax, NAME_TO_PRICE * S)), nameFits);
         if (nameFits(n)) break;
       }
@@ -1402,7 +1407,7 @@ button { font: inherit; color: inherit; }
       fitCache.set(key, f);
       sign.remove();
     }
-    setName(name, nameLines(p, f.mode, solo));
+    setName(name, namesFor(p, f.mode, solo, ov));
     name.style.fontSize = f.name + "mm";
     area.style.fontSize = f.price + "mm";
 
@@ -1423,7 +1428,8 @@ button { font: inherit; color: inherit; }
     if (item && item.design === "truck") return truckSign(p, type, withDeal, solo, item);
     if (!solo) p = lead(p);
     withDeal = !!(withDeal && p.deal);
-    const f = fitFor(p, type, withDeal, solo);
+    const ov = ovOf(item, p);
+    const f = fitFor(p, type, withDeal, solo, ov);
     const sign = el("article", "sign " + type);
     sign.dataset.id = p.id;
 
@@ -1431,7 +1437,7 @@ button { font: inherit; color: inherit; }
     const bsd = el("div", "bsd", "בס״ד");
     const copy = el("div", "copy");
     const name = el("h2", "name");
-    setName(name, nameLines(p, f.mode, solo));
+    setName(name, namesFor(p, f.mode, solo, ov));
     name.dir = "auto";
     name.style.fontSize = f.name + "mm";
     name.dataset.edit = "name";
@@ -1439,8 +1445,7 @@ button { font: inherit; color: inherit; }
     const area = el("div", "price-area" + (withDeal ? " has-sale" : ""));
     area.style.fontSize = f.price + "mm";
     area.dataset.edit = "price";
-    const pt = priceText(p, withDeal);
-    if (pt.tag) area.append(el("div", "deal-tag", pt.tag));
+    const pt = priceText(p, withDeal, ov);
     const price = el("div", "price", pt.main);
     price.dir = "rtl";
     area.append(price);
@@ -1452,14 +1457,14 @@ button { font: inherit; color: inherit; }
     // The market line, unless the checkbox above the list is off
     if (showMarket) {
       const market = el("div", "market");
-      market.append(el("span", null, "מחיר ממוצע ברשתות השיווק"), el("span", null, marketText(p)));
+      [textOf(p, ov, "market"), textOf(p, ov, "range")].forEach((t) => { if (t) market.append(el("span", null, t)); });
       market.dataset.edit = "market";
       sign.append(market);
     }
 
     const carton = (!p.group || solo) && cartonOf(p);
     if (carton) {
-      const c = el("div", "carton", plain(carton.price) + " ₪ לקרטון");
+      const c = el("div", "carton", textOf(p, ov, "carton"));
       c.dataset.edit = "carton";
       sign.append(c);
     }
@@ -1488,23 +1493,12 @@ button { font: inherit; color: inherit; }
     return sign;
   }
 
-  function cutMarks(sheet) {
-    sheet.append(el("div", "cut"));
-    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    s.setAttribute("viewBox", "0 0 24 24");
-    s.setAttribute("class", "scissors");
-    s.setAttribute("aria-hidden", "true");
-    s.innerHTML = '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12"/></g>';
-    sheet.append(s);
-  }
-
   // ---------- State ----------
   let queue = [];     // [{ id, qty, type, picked, deal }]
   let results = [];
   let active = -1;
-  // The sign type every product picked next gets ("סוג שלט למוצרים הבאים").
-  // "" is אוטומטי: פארם for the pharm categories, עומד for the rest. Starts on אוטומטי at every opening.
-  let nextType = "";
+  // The sign type every product picked next gets ("סוג שלט למוצרים הבאים"). Starts on עומד at every opening.
+  let nextType = "stand";
   // One switch for every sign: with or without the "מחיר ממוצע ברשתות השיווק" line. Kept on this device.
   const MARKET_KEY = "hilla.market";
   let showMarket = true;
@@ -1524,27 +1518,20 @@ button { font: inherit; color: inherit; }
   const shelfCopies = () => SHELF_TYPES.flatMap((t) => copiesOf(t));
 
   function renderSheets() {
-    const stand = copiesOf("stand"), pharm = copiesOf("pharm"), shelf = shelfCopies();
+    const stand = copiesOf("stand"), shelf = shelfCopies();
     sheetsEl.textContent = "";
-    if (!stand.length && !pharm.length && !shelf.length) {
+    if (!stand.length && !shelf.length) {
       const blank = el("div", "sheet empty-sheet");
       blank.append(el("p", null, "השלטים שייבחרו יופיעו כאן"));
       sheetsEl.append(blank);
       return;
     }
-    // Standing signs first, one per page; then pharm signs, two per page
+    // Standing signs first, one per page
     stand.forEach((it) => {
       const sheet = el("div", (it.item || it).design === "truck" ? "sheet land" : "sheet");
       sheet.append(signEl(products[it.id], "stand", it.deal, it.solo, it.item || it));
       sheetsEl.append(sheet);
     });
-    for (let i = 0; i < pharm.length; i += 2) {
-      const sheet = el("div", "sheet");
-      sheet.append(signEl(products[pharm[i].id], "pharm", pharm[i].deal, pharm[i].solo, pharm[i].item || pharm[i]));
-      if (pharm[i + 1]) sheet.append(signEl(products[pharm[i + 1].id], "pharm", pharm[i + 1].deal, pharm[i + 1].solo, pharm[i + 1].item || pharm[i + 1]));
-      cutMarks(sheet);
-      sheetsEl.append(sheet);
-    }
     // Shelf signs last: four strips per page, one under the other, with cut lines
     for (let i = 0; i < shelf.length; i += SHELF_PER_PAGE) {
       const sheet = el("div", "sheet");
@@ -1672,16 +1659,15 @@ button { font: inherit; color: inherit; }
   }
 
   function renderSummary() {
-    const s = copiesOf("stand").length, m = copiesOf("pharm").length, h = shelfCopies().length;
-    printBtn.disabled = s + m + h === 0;
-    if (!s && !m && !h) { summaryEl.textContent = ""; return; }
+    const s = copiesOf("stand").length, h = shelfCopies().length;
+    printBtn.disabled = s + h === 0;
+    if (!s && !h) { summaryEl.textContent = ""; return; }
     const parts = [];
     if (s) parts.push(count(s, "שלט עומד אחד", "שלטים עומדים"));
-    if (m) parts.push(count(m, "שלט פארם אחד", "שלטי פארם"));
     if (h) parts.push(count(h, "שלט מדפים אחד", "שלטי מדפים"));
     const last = parts.pop();
     const text = parts.length ? parts.join(", ") + " " + (/^\d/.test(last) ? "ו־" : "ו") + last : last;
-    const pages = s + Math.ceil(m / 2) + Math.ceil(h / SHELF_PER_PAGE);
+    const pages = s + Math.ceil(h / SHELF_PER_PAGE);
     summaryEl.textContent = text + " על " + count(pages, "דף אחד", "דפים");
   }
 
@@ -1763,7 +1749,7 @@ button { font: inherit; color: inherit; }
     const sameSign = !!(it && p.group && !it.picked.has(id));
     if (sameSign) it.picked.add(id);
     else if (it) it.qty = Math.min(MAX_COPIES, it.qty + 1);
-    else { it = { id: L.id, qty: 1, type: nextType || defaultType(L), picked: new Set([id]), deal: !!L.deal, split: false, adj: {}, design: defaultDesign(L) }; queue.push(it); }
+    else { it = { id: L.id, qty: 1, type: nextType, picked: new Set([id]), deal: !!L.deal, split: false, adj: {}, txt: {}, design: defaultDesign(L) }; queue.push(it); }
     q.value = "";
     if (catSel.value) renderResults(); else closeResults();
     render();
@@ -1926,9 +1912,45 @@ button { font: inherit; color: inherit; }
   });
 
   // ---------- Adjusting a sign by hand ----------
-  const editBar = $("editBar"), editTools = $("editTools"), editTip = $("editTip");
+  const editBar = $("editBar"), editTools = $("editTools"), editTip = $("editTip"), editTexts = $("editTexts");
   const EDIT_NAMES = { name: "שם המוצר", price: "המחיר", market: "מחיר ממוצע ברשתות", carton: "מחיר לקרטון" };
-  const TIP = "טיפ: לוחצים על טקסט בשלט כדי להזיז אותו או לשנות את הגודל שלו.";
+  const TIP = "טיפ: לוחצים על טקסט בשלט כדי לשנות אותו, להזיז אותו או לשנות את הגודל שלו.";
+  // The lines of each text block (see SIGN_TEXT): each one gets its own text box in the bar
+  const TEXT_NAMES = { name: "שם המוצר", price: "המחיר", sale: "המבצע", unit: "המחיר ליחידה",
+    market: "הכיתוב שלפני המחיר ברשתות", range: "המחיר ברשתות", carton: "המחיר לקרטון" };
+  const BLOCK_TEXTS = { name: ["name"], price: ["price", "sale", "unit"], market: ["market", "range"], carton: ["carton"] };
+  function textKeys(it, block) {
+    const p = products[it.id];
+    if (p.group) return [];
+    if (block === "price") return it.deal && p.deal ? ["sale", "unit"] : ["price"];
+    return BLOCK_TEXTS[block] || [];
+  }
+  // Which text the boxes in the bar belong to right now
+  let textsFor = "";
+  const textsWanted = () => (pick ? pick.item.id + ":" + pick.block + ":" + textKeys(pick.item, pick.block).join() : "");
+  function fillTexts() {
+    editTexts.textContent = "";
+    textsFor = textsWanted();
+    if (!pick) return;
+    const p = products[pick.item.id], txt = pick.item.txt || {};
+    textKeys(pick.item, pick.block).forEach((k) => {
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.className = "edit-text";
+      inp.dir = "auto";
+      inp.autocomplete = "off";
+      inp.spellcheck = false;
+      inp.dataset.key = k;
+      inp.value = txt[k] != null ? txt[k] : SIGN_TEXT[k](p);
+      inp.title = "כותבים כאן כדי לשנות: " + TEXT_NAMES[k];
+      inp.setAttribute("aria-label", TEXT_NAMES[k]);
+      editTexts.append(inp);
+    });
+  }
+  function markPicked() {
+    sheetsEl.querySelectorAll("[data-edit].picked").forEach((e) => e.classList.remove("picked"));
+    if (pick) sheetsEl.querySelectorAll('.sign[data-item="' + pick.item.id + '"] [data-edit="' + pick.block + '"]').forEach((e) => e.classList.add("picked"));
+  }
   let pick = null;   // { item, block }
   let drag = null;
 
@@ -1940,17 +1962,38 @@ button { font: inherit; color: inherit; }
     return it.adj[block];
   }
   function showPick() {
-    sheetsEl.querySelectorAll("[data-edit].picked").forEach((e) => e.classList.remove("picked"));
     editBar.hidden = queue.length === 0;
     if (pick && !itemOf(pick.item.id)) pick = null;
+    markPicked();
     editTools.hidden = !pick;
+    // The text boxes are left alone while Hilla is typing in one of them
+    if (textsWanted() !== textsFor || !editTexts.contains(document.activeElement)) fillTexts();
     if (!pick) { editTip.textContent = TIP; return; }
     const name = products[pick.item.id];
     editTip.textContent = "";
     const b = el("b", null, EDIT_NAMES[pick.block]);
-    editTip.append(b, document.createTextNode(" · " + (name.group ? name.group.title : name.name) + ". גוררים כדי להזיז, או חצים במקלדת."));
-    sheetsEl.querySelectorAll('.sign[data-item="' + pick.item.id + '"] [data-edit="' + pick.block + '"]').forEach((e) => e.classList.add("picked"));
+    editTip.append(b, document.createTextNode(" · " + (name.group ? name.group.title : name.name) + ". " +
+      (name.group ? "" : "כותבים בתיבה כדי לשנות את הטקסט. ") + "גוררים כדי להזיז, או חצים במקלדת."));
   }
+  // Typing in a text box changes that text on every copy of the sign, at once
+  editTexts.addEventListener("input", (e) => {
+    const inp = e.target.closest("input.edit-text");
+    if (!inp || !pick) return;
+    const it = pick.item, k = inp.dataset.key;
+    if (!it.txt) it.txt = {};
+    if (inp.value === SIGN_TEXT[k](products[it.id])) delete it.txt[k]; else it.txt[k] = inp.value;
+    renderSheets();
+    markPicked();
+  });
+  editTexts.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); e.target.blur(); }
+  });
+  // A double click on a text goes straight to its text box
+  sheetsEl.addEventListener("dblclick", (e) => {
+    if (!pick || !e.target.closest("[data-edit]")) return;
+    const inp = editTexts.querySelector("input");
+    if (inp) { inp.focus(); inp.select(); }
+  });
   function nudge(dx, dy, ds) {
     if (!pick) return;
     const a = adjOf(pick.item, pick.block);
@@ -1961,6 +2004,8 @@ button { font: inherit; color: inherit; }
   }
 
   sheetsEl.addEventListener("pointerdown", (e) => {
+    // A click on a sign ends the typing in a text box, so the arrow keys move the picked text again
+    if (editTexts.contains(document.activeElement)) document.activeElement.blur();
     const t = e.target.closest("[data-edit]");
     const sign = t && t.closest(".sign[data-item]");
     if (!t || !sign) { if (pick) { pick = null; showPick(); } return; }
@@ -1970,14 +2015,13 @@ button { font: inherit; color: inherit; }
     pick = { item: it, block: t.dataset.edit };
     showPick();
     const a = adjOf(it, pick.block);
-    const unit = sign.classList.contains("truck") && sign.classList.contains("pharm") ? 0.70707 : 1;
-    drag = { el: t, x: e.clientX, y: e.clientY, dx: a.dx, dy: a.dy, moved: false, id: e.pointerId, unit, truck: sign.classList.contains("truck") };
+    drag = { el: t, x: e.clientX, y: e.clientY, dx: a.dx, dy: a.dy, moved: false, id: e.pointerId, truck: sign.classList.contains("truck") };
     t.setPointerCapture(e.pointerId);
     t.classList.add("dragging");
   });
   sheetsEl.addEventListener("pointermove", (e) => {
     if (!drag || e.pointerId !== drag.id) return;
-    const k = PX_PER_MM * zoomNow() * drag.unit;
+    const k = PX_PER_MM * zoomNow();
     const dx = (e.clientX - drag.x) / k, dy = (e.clientY - drag.y) / k;
     if (Math.abs(dx) + Math.abs(dy) > 0.4) drag.moved = true;
     if (!drag.moved) return;
@@ -2009,8 +2053,12 @@ button { font: inherit; color: inherit; }
     const act = b.dataset.editAct;
     if (act === "bigger") nudge(0, 0, 1.08);
     else if (act === "smaller") nudge(0, 0, 1 / 1.08);
-    else if (act === "reset") { delete pick.item.adj[pick.block]; render(); }
-    else if (act === "resetSign") { pick.item.adj = {}; render(); }
+    else if (act === "reset") {
+      delete pick.item.adj[pick.block];
+      (BLOCK_TEXTS[pick.block] || []).forEach((k) => { if (pick.item.txt) delete pick.item.txt[k]; });
+      render();
+    }
+    else if (act === "resetSign") { pick.item.adj = {}; pick.item.txt = {}; render(); }
     else if (act === "done") { pick = null; showPick(); }
   });
   document.addEventListener("keydown", (e) => {
@@ -2055,7 +2103,7 @@ button { font: inherit; color: inherit; }
     if (target === pickerEl) { pickerEl.insertBefore(queueBox, stampEl); phonePrint.hidden = true; }
     else target.append(queueBox);
   }
-  const signCount = () => copiesOf("stand").length + copiesOf("pharm").length + shelfCopies().length;
+  const signCount = () => copiesOf("stand").length + shelfCopies().length;
   function phoneUpdate() {
     const n = signCount();
     phoneBar.hidden = n === 0;
@@ -2738,8 +2786,7 @@ button { font: inherit; color: inherit; }
   });
   // ---------- The sign type for the products picked next, and the market-price checkbox ----------
   const ntGroups = [...document.querySelectorAll(".nt-seg")];
-  const NEXT_TYPES = [["", "אוטומטי", "כמו תמיד: מוצרי פארם בשלט פארם, כל השאר בשלט עומד"]]
-    .concat(Object.keys(TYPES).map((t) => [t, TYPES[t].label, TYPES[t].hint]));
+  const NEXT_TYPES = Object.keys(TYPES).map((t) => [t, TYPES[t].label, TYPES[t].hint]);
   function renderNextType() {
     ntGroups.forEach((g) => g.querySelectorAll("button").forEach((b) => {
       const on = b.dataset.val === nextType;
@@ -2750,7 +2797,7 @@ button { font: inherit; color: inherit; }
   function setNextType(v) {
     nextType = v;
     renderNextType();
-    const text = v ? "כל מוצר שיתווסף מעכשיו: שלט " + TYPES[v].label : "סוג השלט שוב אוטומטי, לפי המוצר";
+    const text = "כל מוצר שיתווסף מעכשיו: שלט " + TYPES[v].label;
     statusEl.textContent = text;
     if (phoneMode()) toast(text);
   }
@@ -2816,8 +2863,9 @@ button { font: inherit; color: inherit; }
       const L = lead(p), n = Math.min(MAX_COPIES, Math.max(1, Number(qty) || 1));
       const it = queue.find((y) => y.id === L.id);
       if (it) { it.qty = Math.min(MAX_COPIES, it.qty + n); it.picked.add(p.id); return; }
-      queue.push({ id: L.id, qty: n, type: TYPES[type] ? type : defaultType(L), picked: new Set([p.id]),
-        deal: !!(deal && L.deal), split: !!split, adj: {}, design: DESIGNS[design] ? design : defaultDesign(L) });
+      // A type this file does not have (פארם, from a phone that still runs the older app) is printed as עומד
+      queue.push({ id: L.id, qty: n, type: TYPES[type] ? type : "stand", picked: new Set([p.id]),
+        deal: !!(deal && L.deal), split: !!split, adj: {}, txt: {}, design: DESIGNS[design] ? design : defaultDesign(L) });
     });
     // A phone whose market-price checkbox is off says so on every item (9th field 0); an older phone sends nothing, and the line stays
     showMarket = !(items || []).some((x) => Array.isArray(x) && x[8] === 0);
