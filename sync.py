@@ -2,16 +2,17 @@
 Hilla's Signs: sync from the Kupot back office.
 
 1. Logs into the back office (its normal login form) with KUPOT_USER / KUPOT_PASS (GitHub secrets).
-2. Reads the product list from the back office API, the same JSON the מוצרים page shows.
-   Read only: it never imports, saves nothing and changes nothing in the back office.
+2. Reads the product list and the sales from the back office API, the same JSON the מוצרים and
+   מבצעים pages show. Read only: it never imports, saves nothing and changes nothing in the back office.
 3. Rebuilds the product list inside index.html with the app's rules
    (no כפר קרע, no מבצעים, no ברקוד כללי, no קרטונים שלמים; סניף זלדמן prices, or the משאית הקסמים
-   price for products sold only there) and keeps every sale on its product.
+   price for products sold only there) and puts every sale of the back office on its products
+   (see sales_for). There is no sales list kept by hand.
 4. Writes index.html only if something actually changed.
 
 Run locally:            KUPOT_USER=... KUPOT_PASS=... python sync.py
-From a saved export:    python sync.py --file export.xlsx
-From saved API JSON:    python sync.py --json products.json
+From a saved export:    python sync.py --file export.xlsx          (no sales in it: the app's sales stay)
+From saved API JSON:    python sync.py --json products.json [--sales sales.json]
 """
 import datetime
 import json
@@ -22,6 +23,7 @@ from zoneinfo import ZoneInfo
 
 URL = os.environ.get("KUPOT_URL", "https://backoffice.kupot.co.il/")
 API = os.environ.get("KUPOT_API", "https://backoffice.server.kupot.co.il/api/web/products/by-client")
+SALES_API = os.environ.get("KUPOT_SALES_API", "https://backoffice.server.kupot.co.il/api/web/sales")
 APP = os.environ.get("APP_FILE", "index.html")
 SHOT = "sync-failure.png"
 TZ = ZoneInfo("Asia/Jerusalem")
@@ -32,6 +34,10 @@ MAIN_BRANCH = "סניף זלדמן"
 TRUCK_BRANCH = "משאית הקסמים"
 DATA_RE = re.compile(r"const DATA = (\[\[.*?\]\]);", re.S)
 DATE_RE = re.compile(r'const PRICES_DATE = "[^"]*";')
+PACKS_RE = re.compile(r"const PACKS = \[(.*?)\n  \];", re.S)
+OTHER_RE = re.compile(r"const OTHER_SALES = \[.*\];")
+# Categories whose products are sold by the pack: their "N for X" is written as a pack, not as a מבצע
+PACK_CATS = {"מגבות"}
 
 
 def log(*a):
@@ -39,9 +45,25 @@ def log(*a):
 
 
 # ---------------------------------------------------------------- back office
-def fetch_products():
-    """Log in through the real login form, then read the product JSON with the session's token.
-    The token is used for one request and never printed or saved."""
+def get_json(page, url, token, what):
+    """One read-only GET with the session's token. Playwright's own error text repeats the request
+    with its headers (the token), so it is never let out to the log."""
+    try:
+        r = page.request.get(url, headers={"Authorization": "Bearer " + token, "Accept": "application/json"},
+                             timeout=60000)
+    except Exception as e:
+        raise RuntimeError(f"{what}: the request failed ({type(e).__name__})") from None
+    if r.status != 200:
+        raise RuntimeError(f"{what} API answered {r.status}")
+    data = r.json()
+    if not isinstance(data, list):
+        raise RuntimeError(f"{what} API did not return a list")
+    return data
+
+
+def fetch_backoffice():
+    """Log in through the real login form, then read the products and the sales with the session's token.
+    The token is used for these two requests and never printed or saved. Returns (products, sales)."""
     from playwright.sync_api import sync_playwright
 
     user, pw = os.environ.get("KUPOT_USER"), os.environ.get("KUPOT_PASS")
@@ -67,15 +89,15 @@ def fetch_products():
             # Logged in = the app stored its session token
             page.wait_for_function("() => !!localStorage.getItem('token')", timeout=30000)
             token = page.evaluate("() => localStorage.getItem('token')")
-            log("logged in, reading products")
-            r = page.request.get(API, headers={"Authorization": "Bearer " + token, "Accept": "application/json"})
-            if r.status != 200:
-                raise RuntimeError(f"products API answered {r.status}")
-            items = r.json()
-            if not isinstance(items, list):
-                raise RuntimeError("products API did not return a list")
+            log("logged in, reading products and sales")
+            items = get_json(page, API, token, "products")
             log(f"{len(items)} products from the back office")
-            return items
+            client = next((p.get("clientId") for p in items if p.get("clientId")), None)
+            if not client:
+                raise RuntimeError("no client id in the product list")
+            sales = get_json(page, SALES_API + "?clientId=" + client, token, "sales")
+            log(f"{len(sales)} sales from the back office")
+            return items, sales
         except Exception:
             try:
                 page.screenshot(path=SHOT, full_page=True)
@@ -93,21 +115,24 @@ def norm_name(s):
 
 
 def records_from_api(items):
-    """API products -> [{name, barcode, cat, price}]"""
+    """API products -> [{name, barcode, cat, price, id, branch}]
+    (id = the back office's product id, which the sales point to; branch = the id of the branch the price is from)"""
     out = []
     for p in items:
         if p.get("isDeleted"):
             continue
-        prices = {}
+        prices, ids = {}, {}
         for d in p.get("detailsPerBranch") or []:
             try:
                 prices[norm_name(d.get("branchName"))] = float(d.get("branchPrice") or 0)
+                ids[norm_name(d.get("branchName"))] = d.get("branchId")
             except (TypeError, ValueError):
                 pass
-        price = prices.get(MAIN_BRANCH) or prices.get(TRUCK_BRANCH) or 0.0
+        which = MAIN_BRANCH if prices.get(MAIN_BRANCH) else TRUCK_BRANCH
+        price = prices.get(which) or 0.0
         cat = norm_name(p.get("categoryName"))
         out.append({"name": norm_name(p.get("productName")), "barcode": norm_name(p.get("barcode")),
-                    "cat": RENAMED.get(cat, cat), "price": price})
+                    "cat": RENAMED.get(cat, cat), "price": price, "id": p.get("id"), "branch": ids.get(which)})
     return out
 
 
@@ -144,7 +169,79 @@ def export_time(filename):
     return datetime.datetime.now(TZ).strftime("%d.%m.%Y, %H:%M")
 
 
-def build_rows(records, old):
+def num(v):
+    v = round(float(v), 2)
+    return int(v) if v == int(v) else v
+
+
+def sales_for(shown, sales):
+    """The back office's sales (the מבצעים page) -> what the app shows, for the products it shows.
+
+    type 1, one product ("2 ב17"): N of it for ₪sum          -> a sale on that product: (N, sum);
+                                                                 in a PACK_CATS category: a pack
+    type 3, a few products ("4 ב10"): any N (amount) of them
+            for ₪sum less than N at the regular price         -> a group sale on each: (N, N x price - sum)
+    anything else (a percentage, a limit per customer, a
+            schedule, a type not seen yet)                    -> kept aside in OTHER_SALES: no sign yet
+
+    A sale points to its products by the back office's product id, so a renamed product keeps its sale.
+    Returns (deals {product id: (qty, total, group id, group title)}, packs [[cat, name, qty, total]], other)."""
+    by_id = {r["id"]: r for r in shown if r.get("id")}
+    deals, packs, other = {}, [], []
+    serial = lambda s: str(s.get("serialNumber") or "").zfill(9)
+    for s in sorted(sales, key=serial):
+        if s.get("isDeleted") or not s.get("activated"):
+            continue
+        branches = set(s.get("branchIds") or [])
+        listed = s.get("products") or []
+        members = [by_id[sp.get("productUid")] for sp in listed if sp.get("productUid") in by_id]
+        members = [r for r in members if not branches or not r.get("branch") or r["branch"] in branches]
+        members = [r for r in members if r["id"] not in deals]            # one sale per product: the first
+        if not members:
+            continue
+        plain = not (s.get("isLimited") or s.get("percentage") or s.get("above") or s.get("schedule")
+                     or s.get("getProducts"))
+        typ, done = s.get("type"), False
+        try:
+            if typ == 1 and plain and len(listed) == 1 and s.get("sum"):
+                qty, total = int(listed[0].get("multiply") or 0), num(s["sum"])
+                if qty >= 2 and total > 0:
+                    r = members[0]
+                    if r["cat"] in PACK_CATS:
+                        packs.append([r["cat"], r["name"], qty, total])
+                    deals[r["id"]] = None if r["cat"] in PACK_CATS else (qty, total, None, None)
+                    done = True
+            elif typ == 3 and plain and s.get("amount") and s.get("sum") is not None \
+                    and all((sp.get("multiply") or 1) == 1 for sp in listed):
+                qty = int(s["amount"])
+                prices = {round(float(r["price"]), 2) for r in members}
+                if qty >= 2 and len(prices) == 1:
+                    total = num(qty * prices.pop() - float(s["sum"]))
+                    if total > 0:
+                        title = re.sub(r"\s*[-–]\s*\d+\s*ב\s*-?\s*[\d.]+\s*(?:₪|ש\"ח)?\s*$", "",
+                                       norm_name(s.get("saleName"))) or norm_name(s.get("saleName"))
+                        for r in members:
+                            deals[r["id"]] = (qty, total, str(s.get("serialNumber") or s.get("id")), title)
+                        done = True
+        except (TypeError, ValueError):
+            done = False
+        if not done:
+            o = {"id": str(s.get("serialNumber") or ""), "type": typ, "name": norm_name(s.get("saleName"))}
+            for src, dst in (("sum", "sum"), ("amount", "amount"), ("percentage", "percent"), ("above", "above")):
+                if s.get(src) is not None:
+                    o[dst] = s[src]
+            if s.get("isLimited"):
+                o["limit"] = s.get("limit")
+            if len(listed) == 1 and listed[0].get("multiply"):
+                o["qty"] = listed[0]["multiply"]
+            o["products"] = sorted([r["cat"], r["name"], r["barcode"]] for r in members)
+            other.append(o)
+    return {k: v for k, v in deals.items() if v}, packs, other
+
+
+def build_rows(records, old, sales=None):
+    """-> (rows, packs, other). With sales (the back office's list) every sale comes from it; without
+    (an export file has none) the sales stay as the app has them, and packs and other are None."""
     c = [r for r in records
          if r["cat"] not in EXCLUDED
          and not re.search("לא פעיל|לא בשימוש", r["name"])
@@ -160,36 +257,50 @@ def build_rows(records, old):
         cat_order.setdefault(r["cat"], len(cat_order))
     c.sort(key=lambda r: (cat_order[r["cat"]], r["name"], r["barcode"]))
 
-    # Sales come from the app as it is now: by barcode, or by name when the barcode changed
-    # (by name only inside the same category: the truck has products with a store product's name)
-    sales = {}
-    for x in old:
-        if len(x) > 4:
-            v = (x[4], x[5], x[6] if len(x) > 6 else None, x[7] if len(x) > 7 else None)
-            if x[1]:
-                sales[("bc", x[1])] = v
-            sales.setdefault(("nm", x[0].strip(), x[3]), v)
+    packs = other = None
+    kept = {}
+    if sales is not None:
+        deals, packs, other = sales_for(c, sales)
+    else:
+        # No sales list (an export file): they stay as the app has them, by barcode, or by name when the
+        # barcode changed (by name only inside the same category: the truck has products with a store product's name)
+        for x in old:
+            if len(x) > 4:
+                v = (x[4], x[5], x[6] if len(x) > 6 else None, x[7] if len(x) > 7 else None)
+                if x[1]:
+                    kept[("bc", x[1])] = v
+                kept.setdefault(("nm", x[0].strip(), x[3]), v)
 
     rows = []
     for r in c:
-        k = ("bc", r["barcode"]) if r["barcode"] and ("bc", r["barcode"]) in sales else ("nm", r["name"], r["cat"])
-        price = float(r["price"])
-        price = int(price) if price == int(price) else round(price, 2)
-        row = [r["name"], r["barcode"], price, r["cat"]]
-        if k in sales:
-            q, t, g, gt = sales[k]
+        row = [r["name"], r["barcode"], num(r["price"]), r["cat"]]
+        if sales is not None:
+            v = deals.get(r.get("id"))
+        else:
+            k = ("bc", r["barcode"]) if r["barcode"] and ("bc", r["barcode"]) in kept else ("nm", r["name"], r["cat"])
+            v = kept.get(k)
+        if v:
+            q, t, g, gt = v
             row += [q, t] + ([g, gt] if g is not None else [])
         rows.append(row)
-    return rows
+    return rows, packs, other
 
 
-def summary(old, new):
+def packs_block(packs):
+    """The app's PACKS list, written the way the app's file holds it."""
+    j = lambda v: json.dumps(v, ensure_ascii=False)
+    return "const PACKS = [" + "".join(f"\n    [{j(c)}, {j(n)}, {j(q)}, {j(t)}]," for c, n, q, t in packs) + "\n  ];"
+
+
+def summary(old, new, packs=None, other=None):
     ob = {x[1]: x for x in old if x[1]}
     nb = {x[1]: x for x in new if x[1]}
     on = {x[0] for x in old}
     nn = {x[0] for x in new}
     lines = [f"**{len(new)} products** (was {len(old)}), {sum(1 for x in new if len(x) > 4)} with a sale"
-             f" (was {sum(1 for x in old if len(x) > 4)})", ""]
+             f" (was {sum(1 for x in old if len(x) > 4)})"
+             + (f", {len(packs)} sold by the pack" if packs is not None else "")
+             + (f", {len(other)} sales of a kind the app has no sign for" if other else ""), ""]
     ch = [f"- {x[0]}: ₪{ob[b][2]} → ₪{x[2]}" for b, x in nb.items() if b in ob and abs(ob[b][2] - x[2]) > 1e-9]
     if ch:
         lines += ["**Price changes (reprint these signs):**"] + ch + [""]
@@ -200,13 +311,14 @@ def summary(old, new):
     if gone:
         lines += [f"**Gone or renamed ({len(gone)}):** " + ", ".join(gone[:40]), ""]
     lost = [x[0] for x in old if len(x) > 4 and x[0] not in nn and not (x[1] and x[1] in nb)]
-    if lost:
+    if lost and packs is None:
         lines += ["**Sales lost (product renamed, re-attach by hand):** " + ", ".join(lost), ""]
     return "\n".join(lines)
 
 
 def main():
     args = sys.argv[1:]
+    sales = None
     if "--file" in args:
         xlsx = args[args.index("--file") + 1]
         records = records_from_xlsx(xlsx)
@@ -214,9 +326,13 @@ def main():
     elif "--json" in args:
         with open(args[args.index("--json") + 1], encoding="utf-8") as f:
             records = records_from_api(json.load(f))
+        if "--sales" in args:
+            with open(args[args.index("--sales") + 1], encoding="utf-8") as f:
+                sales = json.load(f)
         stamp = datetime.datetime.now(TZ).strftime("%d.%m.%Y, %H:%M")
     else:
-        records = records_from_api(fetch_products())
+        items, sales = fetch_backoffice()
+        records = records_from_api(items)
         stamp = datetime.datetime.now(TZ).strftime("%d.%m.%Y, %H:%M")
 
     html = open(APP, encoding="utf-8").read()
@@ -224,19 +340,31 @@ def main():
     if not m:
         sys.exit(f"No product list found in {APP}")
     old = json.loads(m.group(1))
-    new = build_rows(records, old)
+    new, packs, other = build_rows(records, old, sales)
     if len(new) < 50:
         sys.exit(f"Only {len(new)} products came back, something is wrong; the app was not changed")
+    had = sum(1 for x in old if len(x) > 4)
+    if sales is not None and had > 5 and not any(len(x) > 4 for x in new):
+        sys.exit(f"No sale came back while the app has {had}, something is wrong; the app was not changed")
 
-    if new == old:
+    out = html
+    if new != old:
+        data = json.dumps(new, ensure_ascii=False, separators=(",", ":"))
+        out = out[:m.start()] + "const DATA = " + data + ";" + out[m.end():]
+    if sales is not None:
+        if not PACKS_RE.search(out) or not OTHER_RE.search(out):
+            sys.exit(f"No PACKS / OTHER_SALES list found in {APP}; the app was not changed")
+        out = PACKS_RE.sub(lambda _: packs_block(packs), out, count=1)
+        line = "const OTHER_SALES = " + json.dumps(other, ensure_ascii=False, separators=(",", ":")) + ";"
+        out = OTHER_RE.sub(lambda _: line, out, count=1)
+
+    if out == html:
         log("No changes in the back office, the app stays as it is.")
         report = "No changes since the last sync."
     else:
-        data = json.dumps(new, ensure_ascii=False, separators=(",", ":"))
-        html = html[:m.start()] + "const DATA = " + data + ";" + html[m.end():]
-        html = DATE_RE.sub(f'const PRICES_DATE = "{stamp}";', html, count=1)
-        open(APP, "w", encoding="utf-8", newline="\n").write(html)
-        report = summary(old, new)
+        out = DATE_RE.sub(f'const PRICES_DATE = "{stamp}";', out, count=1)
+        open(APP, "w", encoding="utf-8", newline="\n").write(out)
+        report = summary(old, new, packs, other)
         log(report)
 
     step = os.environ.get("GITHUB_STEP_SUMMARY")
