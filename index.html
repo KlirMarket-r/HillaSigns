@@ -208,6 +208,11 @@ button { font: inherit; color: inherit; }
   background: #fff; font-weight: 600;
   box-shadow: 0 1px 2px rgba(0, 0, 0, .12), 0 0 0 .5px rgba(0, 0, 0, .05);
 }
+/* A product's sign type: five choices in one row, as wide as the list */
+.seg.type-seg { display: flex; flex: 1 1 100%; }
+.seg.type-seg button { flex: 1 1 auto; padding: 5px 4px; white-space: nowrap; }
+/* A product of a משאית הקסמים category: its sign type is fixed, so it is written and not offered */
+.q-fixed { flex: 1 1 auto; font-size: 14px; font-weight: 600; color: var(--navy); }
 
 .stepper { display: inline-flex; align-items: center; padding: 2px; background: var(--fill); border-radius: 9px; }
 .stepper button {
@@ -440,6 +445,11 @@ button { font: inherit; color: inherit; }
 .t-unit { font-size: 0.15em; font-weight: 700; line-height: 1.1; white-space: nowrap; color: #b9c9d9; margin-top: 0.8em; }
 .t-unit span { color: #fff; font-weight: 800; }
 .t-block.pack .t-unit { font-size: 0.25em; margin-top: 0.5em; }
+/* A sale that is limited to a few units: the limit under the sale's price, a thin line, and the price from the next unit on */
+.t-limit { font-size: 0.135em; font-weight: 500; line-height: 1.1; white-space: nowrap; color: #fff; margin-top: 0.6em; }
+.t-after { align-self: stretch; text-align: center; font-size: 0.125em; font-weight: 500; line-height: 1.1; white-space: nowrap; color: #b9c9d9;
+  margin-top: 0.75em; padding-top: 0.75em; border-top: calc(0.3 * var(--u)) solid rgba(255, 255, 255, .28); }
+.t-after span { color: #fff; font-weight: 800; }
 .t-pre { font-size: 0.2em; font-weight: 800; line-height: 1; margin-bottom: 0.3em; }
 .t-code { right: calc(13 * var(--u)); width: calc(106 * var(--u)); bottom: calc(8 * var(--u)); text-align: center; font-size: calc(3.2 * var(--u)); font-weight: 600; letter-spacing: 0.06em; color: #5a6b7c; line-height: 1; }
 /* A page lying on its side (the pages of the שלט חוצות) */
@@ -573,6 +583,7 @@ button { font: inherit; color: inherit; }
 .phone-print .stepper button { width: 40px; height: 36px; font-size: 21px; }
 .phone-print .stepper output { min-width: 32px; font-size: 16px; }
 .phone-print .seg button { padding: 7px 14px; }
+.phone-print .seg.type-seg button { padding: 8px 2px; }
 .phone-print .pp-foot { padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--hairline); }
 .phone-print .pp-sum:empty { display: none; }
 .phone-print .pp-sum { margin: 0 0 8px; text-align: center; font-size: 14px; color: var(--secondary); }
@@ -873,7 +884,7 @@ button { font: inherit; color: inherit; }
           <dt>מדפים 1, מדפים 2</dt><dd>רצועה ברוחב הדף, 7 ס״מ גובה, ארבעה שלטים בכל דף</dd>
           <dt>חוצות</dt><dd>שלט חוצות: 84.5 ס״מ רוחב, 77.6 ס״מ גובה, על 12 דפי A4 שמחברים</dd>
         </dl>
-        <p>ואת העיצוב: רגיל או משאית הקסמים.</p>
+        <p>מוצר מקטגוריה של משאית הקסמים מודפס תמיד כשלט משאית הקסמים: חצי דף A4, שני שלטים בכל דף.</p>
       </div>
       <ul class="queue-list" id="queue"></ul>
     </div>
@@ -1028,6 +1039,13 @@ button { font: inherit; color: inherit; }
   // the sign is half an A4 page (210 x 148.5 mm), two on an upright page, one under the other
   const TRUCK = { nameMin: 8, nameMax: 30, priceMin: 20, priceMax: 74 };
   const TRUCK_U = 210 / 297, TRUCK_H = 148.5, TRUCK_PER_PAGE = 2;
+  // What the lists offer as a sign type: the four types and משאית הקסמים (inside: type עומד in the משאית הקסמים design,
+  // which is also how a phone's list names it to the print PC)
+  const KINDS = [...Object.keys(TYPES), "truck"];
+  const kindInfo = (k) => TYPES[k] || { label: DESIGNS.truck, hint: "שלט משאית הקסמים: חצי דף A4, שני שלטים בכל דף" };
+  const kindOf = (it) => (it.type === "stand" && it.design === "truck" ? "truck" : it.type);
+  // A product of a משאית הקסמים category is printed only as the משאית הקסמים sign: its type is never offered or changed
+  const fixedTruck = (it) => isTruckCat(products[it.id].cat);
   // The speech bubble of each sign type, traced from the office artwork, in mm
   const BUBBLE = {
     stand: { box: "0 0 210 297", edge: "M190.39,79.82 L186.39,77.26 L182.52,75.64 L178.22,74.75 L173.76,74.58 L25.69,91.24 L19.31,92.42 L14.85,94.34 L10.77,97.16 L7.27,100.88 L4.47,105.59 L2.71,111.23 L2.38,116.72 L2.74,119.99 L27.18,209.53 L29.47,214.36 L31.98,217.78 L34.12,219.90 L38.41,222.88 L42.33,224.60 L45.74,225.54 L48.12,225.85 L55.99,226.03 L57.54,226.63 L58.67,227.66 L59.33,228.99 L59.52,230.62 L57.95,246.96 L58.31,248.57 L59.22,249.80 L61.19,250.48 L62.97,249.96 L85.55,231.26 L89.99,228.55 L94.16,226.98 L97.72,226.22 L100.54,226.02 L174.21,226.02 L178.22,225.82 L183.12,224.66 L187.59,222.61 L191.58,219.67 L194.79,216.22 L196.59,213.40 L198.25,209.83 L199.35,205.67 L199.74,201.22 L199.60,97.86 L198.72,92.37 L197.00,87.91 L195.51,85.39 L193.40,82.64Z", fill: "M186.23,85.05 L182.97,83.04 L179.85,81.88 L175.54,81.30 L171.53,81.56 L24.06,98.19 L19.60,99.46 L17.23,100.68 L15.15,102.20 L12.27,105.43 L10.08,109.59 L9.09,114.49 L9.42,119.10 L33.40,206.41 L34.61,209.53 L37.03,213.10 L40.40,216.07 L42.77,217.43 L44.85,218.24 L48.56,219.00 L54.65,219.06 L57.92,219.43 L60.30,220.29 L62.67,221.93 L64.96,224.68 L66.21,227.95 L66.37,231.36 L65.75,237.87 L66.00,238.40 L82.72,224.84 L88.37,221.74 L91.78,220.50 L94.75,219.77 L101.58,219.04 L176.88,219.02 L179.85,218.51 L182.38,217.62 L184.88,216.26 L187.13,214.52 L189.59,211.76 L191.25,208.94 L192.38,205.67 L192.81,202.85 L192.77,98.01 L192.34,94.59 L190.93,90.73 L188.99,87.76Z" },
@@ -1062,10 +1080,11 @@ button { font: inherit; color: inherit; }
   const packOf = new Map(PACKS.map((r) => [r[0] + "|" + norm(r[1]), { qty: r[2], total: r[3] }]));
   const products = DATA.map((r, i) => {
     const key = norm(r[0]);
-    const deal = r.length > 5 ? { qty: r[4], total: r[5] } : null;   // e.g. 3 for ₪19.90
+    // e.g. 3 for ₪19.90; with a limit (9th field): ₪5.90 each for the first 2 units, the regular price from the third
+    const deal = r.length > 5 ? { qty: r[4], total: r[5], limit: r.length > 8 ? r[8] || 0 : 0 } : null;
     const pack = packOf.get(r[3] + "|" + key) || null;               // sold by the pack: e.g. 6 for ₪42
     return { id: i, name: tidy(r[0]), barcode: r[1], price: r[2], cat: r[3], deal, pack, key, skey: skel(key),
-             groupKey: r.length > 7 ? r[6] : null, groupTitle: r.length > 7 ? tidy(r[7]) : null, group: null };
+             groupKey: r.length > 7 ? r[6] : null, groupTitle: r.length > 7 && r[7] != null ? tidy(r[7]) : null, group: null };
   });
   // A group sale (any N of these products for ₪X) prints one sign that lists all its products
   const groups = new Map();
@@ -1135,12 +1154,15 @@ button { font: inherit; color: inherit; }
   const money = (p) => "₪" + (Number.isInteger(p) ? String(p) : p.toFixed(2));
   // "מבצע 3 ב-₪19.90" as inline text (lists, search results)
   function dealInline(p, cls) {
-    const s = el("span", cls || "deal-inline", "מבצע " + p.deal.qty + " ב-");
+    const s = el("span", cls || "deal-inline", p.deal.limit ? "מבצע " : "מבצע " + p.deal.qty + " ב-");
     const a = el("span", null, money(p.deal.total));
     a.dir = "ltr";
     s.append(a);
+    if (p.deal.limit) s.append(" (" + limitText(p) + ")");
     return s;
   }
+  // A sale with a limit: "מוגבל ל־2 יחידות לקנייה"
+  const limitText = (p) => "מוגבל ל־" + (p.deal.limit === 1 ? "יחידה אחת" : p.deal.limit + " יחידות") + " לקנייה";
   // The price in the lists on the screen (search results, the phone's cards, the print list). A product sold by the
   // pack shows its pack as the price ("מארז של 12 ב-₪22.50") and the price of one smaller with it ("₪2.50 ליחידה"), like its sign.
   function listPrice(node, p) {
@@ -1160,9 +1182,9 @@ button { font: inherit; color: inherit; }
   const SIGN_TEXT = {
     name: (p) => p.name,
     price: (p) => plain(p.price) + " ₪",
-    sale: (p) => (p.deal ? p.deal.qty + " ב-" + plain(p.deal.total) + " ₪" : ""),
+    sale: (p) => (p.deal ? (p.deal.limit ? "" : p.deal.qty + " ב-") + plain(p.deal.total) + " ₪" : ""),
     pack: (p) => (p.pack ? PACK_PRE + p.pack.qty + " ב-" + plain(p.pack.total) + " ₪" : ""),
-    unit: (p) => plain(p.price) + " ₪ ליחידה",
+    unit: (p) => (p.deal && p.deal.limit && !p.pack ? limitText(p) : plain(p.price) + " ₪ ליחידה"),
     market: () => "מחיר ממוצע ברשתות השיווק",
     range: (p) => marketText(p),
     carton: (p) => { const c = cartonOf(p); return c ? plain(c.price) + " ₪ לקרטון" : ""; },
@@ -1352,13 +1374,21 @@ button { font: inherit; color: inherit; }
         t.dir = "auto";
         main.append(t);
       }
-    } else if (withDeal) main.append(el("span", "t-qty", p.deal.qty + " ב-"), truckPrice(p.deal.total));
+    } else if (withDeal && p.deal.limit) main.append(truckPrice(p.deal.total));
+    else if (withDeal) main.append(el("span", "t-qty", p.deal.qty + " ב-"), truckPrice(p.deal.total));
     else if (pack) {
       b.append(el("div", "t-pre", PACK_PRE.trim()));
       main.append(el("span", "t-qty", pack.qty + " ב-"), truckPrice(pack.total));
     } else main.append(truckPrice(p.price));
     b.append(main);
-    if (withDeal || pack) {
+    if (withDeal && p.deal.limit) {
+      // The limit under the price (it can be typed over, or emptied), a thin line, and the price from the next unit on
+      const typedLimit = ov ? ov.unit : null;
+      if (typedLimit == null || typedLimit.trim()) b.append(el("div", "t-limit", typedLimit == null ? limitText(p) : typedLimit));
+      const after = el("div", "t-after", "מהיחידה ה־" + (p.deal.limit + 1) + " ומעלה: ");
+      after.append(ltr(money(p.price)));
+      b.append(after);
+    } else if (withDeal || pack) {
       const u = el("div", "t-unit"), typedUnit = ov ? ov.unit : null;
       const m = typedUnit != null ? /^\s*(\d+(?:\.\d+)?)\s*₪\s*(.*)$/.exec(typedUnit) : null;
       if (typedUnit == null) u.append(ltr(money(p.price)), document.createTextNode(" ליחידה"));
@@ -1709,7 +1739,7 @@ button { font: inherit; color: inherit; }
     // The price: "רק" and the price, or a sale ("2 ב-" and the sale's price)
     const deal = withDeal && p.deal, pack = !deal && p.pack;
     const pb = el("div", "bb-box"); bbAt(pb, 485, 470, R - 485, 190);
-    const lock = el("div", "bb-lock"), pre = el("div", "bb-pre", deal ? p.deal.qty + " ב-" : pack ? p.pack.qty + " ב-" : "רק");
+    const lock = el("div", "bb-lock"), pre = el("div", "bb-pre", deal && !p.deal.limit ? p.deal.qty + " ב-" : pack ? p.pack.qty + " ב-" : "רק");
     const price = bbPrice(deal ? p.deal.total : pack ? p.pack.total : p.price);
     lock.append(pre, price); pb.append(lock); board.append(pb);
     // Size the text off-screen, then hand the board over
@@ -1855,20 +1885,25 @@ button { font: inherit; color: inherit; }
       top.append(text, rm);
 
       const controls = el("div", "q-controls");
-      const seg = el("div", "seg");
-      seg.setAttribute("role", "radiogroup");
-      seg.setAttribute("aria-label", "סוג השלט עבור " + label);
-      Object.keys(TYPES).forEach((t) => {
-        const b = el("button", null, TYPES[t].label);
-        b.type = "button";
-        b.dataset.act = "type";
-        b.dataset.type = t;
-        b.title = TYPES[t].hint;
-        b.setAttribute("role", "radio");
-        b.setAttribute("aria-checked", String(it.type === t));
-        b.tabIndex = it.type === t ? 0 : -1;
-        seg.append(b);
-      });
+      // The sign type: five choices. A product of a משאית הקסמים category has one type only, so it is written, not offered.
+      const fixed = fixedTruck(it), kind = kindOf(it);
+      const seg = fixed ? el("div", "q-fixed", "שלט " + kindInfo("truck").label) : el("div", "seg type-seg");
+      if (fixed) seg.title = kindInfo("truck").hint;
+      else {
+        seg.setAttribute("role", "radiogroup");
+        seg.setAttribute("aria-label", "סוג השלט עבור " + label);
+        KINDS.forEach((t) => {
+          const b = el("button", null, kindInfo(t).label);
+          b.type = "button";
+          b.dataset.act = "type";
+          b.dataset.type = t;
+          b.title = kindInfo(t).hint;
+          b.setAttribute("role", "radio");
+          b.setAttribute("aria-checked", String(kind === t));
+          b.tabIndex = kind === t ? 0 : -1;
+          seg.append(b);
+        });
+      }
 
       const step = el("div", "stepper");
       const minus = el("button", null, "−");
@@ -1887,21 +1922,6 @@ button { font: inherit; color: inherit; }
       li.append(top, controls);
       const grow = el("div", "q-controls");
       li.append(grow);
-      const gseg = el("div", "seg design-seg");
-      gseg.setAttribute("role", "radiogroup");
-      gseg.setAttribute("aria-label", "עיצוב השלט של " + label);
-      Object.keys(DESIGNS).forEach((d) => {
-        const b = el("button", null, DESIGNS[d]);
-        b.type = "button";
-        b.dataset.act = "design";
-        b.dataset.design = d;
-        b.setAttribute("role", "radio");
-        b.setAttribute("aria-checked", String(it.design === d));
-        b.tabIndex = it.design === d ? 0 : -1;
-        gseg.append(b);
-      });
-      // The shelf signs have their own two looks, so the design choice is not shown for them
-      if (!TYPES[it.type].shelf && !TYPES[it.type].billboard) grow.append(gseg);
       if (p.deal) {
         const dseg = el("div", "seg deal-seg");
         dseg.setAttribute("role", "radiogroup");
@@ -2032,8 +2052,9 @@ button { font: inherit; color: inherit; }
   // A product of a משאית הקסמים category always starts as the משאית הקסמים sign (its one format),
   // whatever the "סוג שלט למוצרים הבאים" row says; every other product gets the row's type
   function newItem(id) {
-    const L = lead(products[id]), design = defaultDesign(L);
-    return { id: L.id, qty: 1, type: design === "truck" ? "stand" : nextType, picked: new Set([id]), deal: !!L.deal, split: false, adj: {}, txt: {}, design };
+    const L = lead(products[id]), truck = isTruckCat(L.cat) || nextType === "truck";
+    return { id: L.id, qty: 1, type: truck ? "stand" : nextType, picked: new Set([id]), deal: !!L.deal, split: false, adj: {}, txt: {},
+             design: truck ? "truck" : "klir" };
   }
   // Every product of the list that is shown, in one press. A product that is already on the print list stays as it is.
   function addAll(list) {
@@ -2099,13 +2120,15 @@ button { font: inherit; color: inherit; }
     setTimeout(() => s.classList.remove("flash"), 1400);
   }
 
-  function setType(it, type) {
-    if (it.type === type) return;
-    it.type = type;
+  // kind: one of KINDS. משאית הקסמים is type עומד in the משאית הקסמים design; every other kind is that type in the regular design.
+  function setType(it, kind) {
+    if (fixedTruck(it) || kindOf(it) === kind) return;
+    it.type = kind === "truck" ? "stand" : kind;
+    it.design = kind === "truck" ? "truck" : "klir";
     render();
-    flash(it.id, type);
+    flash(it.id, it.type);
     const p = products[it.id];
-    statusEl.textContent = p.name + ": " + TYPES[type].hint;
+    statusEl.textContent = p.name + ": " + kindInfo(kind).hint;
   }
 
   function focusIn(id, selector) {
@@ -2122,15 +2145,7 @@ button { font: inherit; color: inherit; }
     const act = btn.dataset.act;
     if (act === "type") {
       setType(it, btn.dataset.type);
-      focusIn(id, 'button[data-type="' + it.type + '"]');
-      return;
-    }
-    if (act === "design") {
-      it.design = btn.dataset.design;
-      render();
-      flash(it.id, it.type);
-      focusIn(id, 'button[data-design="' + it.design + '"]');
-      statusEl.textContent = products[id].name + ": עיצוב " + DESIGNS[it.design];
+      focusIn(id, 'button[data-type="' + kindOf(it) + '"]');
       return;
     }
     if (act === "split") {
@@ -2170,12 +2185,6 @@ button { font: inherit; color: inherit; }
     const id = Number(btn.closest(".q-item").dataset.id);
     const it = queue.find((x) => x.id === id);
     if (!it) return;
-    if (btn.dataset.act === "design") {
-      it.design = it.design === "truck" ? "klir" : "truck";
-      render();
-      focusIn(id, 'button[data-design="' + it.design + '"]');
-      return;
-    }
     if (btn.dataset.act === "split") {
       it.split = !it.split;
       render();
@@ -2188,9 +2197,9 @@ button { font: inherit; color: inherit; }
       focusIn(id, 'button[data-deal="' + (it.deal ? "1" : "0") + '"]');
       return;
     }
-    const kinds = Object.keys(TYPES), step = e.key === "ArrowLeft" || e.key === "ArrowDown" ? 1 : -1;
-    setType(it, kinds[(kinds.indexOf(it.type) + step + kinds.length) % kinds.length]);
-    focusIn(id, 'button[data-type="' + it.type + '"]');
+    const step = e.key === "ArrowLeft" || e.key === "ArrowDown" ? 1 : -1;
+    setType(it, KINDS[(KINDS.indexOf(kindOf(it)) + step + KINDS.length) % KINDS.length]);
+    focusIn(id, 'button[data-type="' + kindOf(it) + '"]');
   });
 
   clearBtn.addEventListener("click", () => {
@@ -3245,7 +3254,7 @@ button { font: inherit; color: inherit; }
   });
   // ---------- The sign type for the products picked next, and the market-price checkbox ----------
   const ntGroups = [...document.querySelectorAll(".nt-seg")];
-  const NEXT_TYPES = Object.keys(TYPES).map((t) => [t, TYPES[t].label, TYPES[t].hint]);
+  const NEXT_TYPES = KINDS.map((t) => [t, kindInfo(t).label, kindInfo(t).hint]);
   function renderNextType() {
     ntGroups.forEach((g) => g.querySelectorAll("button").forEach((b) => {
       const on = b.dataset.val === nextType;
@@ -3256,7 +3265,7 @@ button { font: inherit; color: inherit; }
   function setNextType(v) {
     nextType = v;
     renderNextType();
-    const text = "כל מוצר שיתווסף מעכשיו: שלט " + TYPES[v].label;
+    const text = "כל מוצר שיתווסף מעכשיו: שלט " + kindInfo(v).label;
     statusEl.textContent = text;
     if (phoneMode()) toast(text);
   }
@@ -3324,9 +3333,11 @@ button { font: inherit; color: inherit; }
       const L = lead(p), n = Math.min(MAX_COPIES, Math.max(1, Number(qty) || 1));
       const it = queue.find((y) => y.id === L.id);
       if (it) { it.qty = Math.min(MAX_COPIES, it.qty + n); it.picked.add(p.id); return; }
-      // A type this file does not have (פארם, from a phone that still runs the older app) is printed as עומד
-      queue.push({ id: L.id, qty: n, type: TYPES[type] ? type : "stand", picked: new Set([p.id]),
-        deal: !!(deal && L.deal), split: !!split, adj: {}, txt: {}, design: DESIGNS[design] ? design : defaultDesign(L) });
+      // A type this file does not have (פארם, from a phone that still runs the older app) is printed as עומד.
+      // A product of a משאית הקסמים category is the משאית הקסמים sign, whatever the list says.
+      const truck = isTruckCat(L.cat);
+      queue.push({ id: L.id, qty: n, type: truck ? "stand" : TYPES[type] ? type : "stand", picked: new Set([p.id]),
+        deal: !!(deal && L.deal), split: !!split, adj: {}, txt: {}, design: truck ? "truck" : DESIGNS[design] ? design : "klir" });
     });
     // A phone whose market-price checkbox is off says so on every item (9th field 0); an older phone sends nothing, and the line stays
     showMarket = !(items || []).some((x) => Array.isArray(x) && x[8] === 0);

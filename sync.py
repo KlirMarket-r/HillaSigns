@@ -114,6 +114,12 @@ def norm_name(s):
     return re.sub(r"\s+", " ", str(s or "")).strip()
 
 
+def is_truck_cat(cat):
+    """A משאית הקסמים category (one per place the truck goes to, "משאית הקסמים - נתיבות"): its products are sold on
+    the truck only, so their price and their sales are the truck branch's."""
+    return str(cat).startswith(TRUCK_BRANCH)
+
+
 def records_from_api(items):
     """API products -> [{name, barcode, cat, price, id, branch}]
     (id = the back office's product id, which the sales point to; branch = the id of the branch the price is from)"""
@@ -128,11 +134,13 @@ def records_from_api(items):
                 ids[norm_name(d.get("branchName"))] = d.get("branchId")
             except (TypeError, ValueError):
                 pass
-        which = MAIN_BRANCH if prices.get(MAIN_BRANCH) else TRUCK_BRANCH
-        price = prices.get(which) or 0.0
         cat = norm_name(p.get("categoryName"))
+        cat = RENAMED.get(cat, cat)
+        first, second = (TRUCK_BRANCH, MAIN_BRANCH) if is_truck_cat(cat) else (MAIN_BRANCH, TRUCK_BRANCH)
+        which = first if prices.get(first) else second
+        price = prices.get(which) or 0.0
         out.append({"name": norm_name(p.get("productName")), "barcode": norm_name(p.get("barcode")),
-                    "cat": RENAMED.get(cat, cat), "price": price, "id": p.get("id"), "branch": ids.get(which)})
+                    "cat": cat, "price": price, "id": p.get("id"), "branch": ids.get(which)})
     return out
 
 
@@ -153,8 +161,9 @@ def records_from_xlsx(xlsx):
         cat = RENAMED.get(cat, cat)
         for r in df.fillna("").itertuples():
             details = getattr(r, "detailsPerBranch", "")
+            first, second = (TRUCK_BRANCH, MAIN_BRANCH) if is_truck_cat(cat) else (MAIN_BRANCH, TRUCK_BRANCH)
             out.append({"name": norm_name(r.productName), "barcode": norm_name(r.barcode), "cat": cat,
-                        "price": branch_price(details, MAIN_BRANCH) or branch_price(details, TRUCK_BRANCH)})
+                        "price": branch_price(details, first) or branch_price(details, second)})
     return out
 
 
@@ -181,11 +190,17 @@ def sales_for(shown, sales):
                                                                  in a PACK_CATS category: a pack
     type 3, a few products ("4 ב10"): any N (amount) of them
             for ₪sum less than N at the regular price         -> a group sale on each: (N, N x price - sum)
-    anything else (a percentage, a limit per customer, a
-            schedule, a type not seen yet)                    -> kept aside in OTHER_SALES: no sign yet
+    type 1, one product, one unit for ₪sum, limited to L
+            units (מוגבל), on a product of a משאית הקסמים
+            category                                          -> a sale with a limit: (1, sum, limit L).
+                                                                 Only the משאית הקסמים sign has a look for it.
+    anything else (a percentage, a limit on a store product,
+            a schedule, a type not seen yet)                  -> kept aside in OTHER_SALES: no sign yet
 
     A sale points to its products by the back office's product id, so a renamed product keeps its sale.
-    Returns (deals {product id: (qty, total, group id, group title)}, packs [[cat, name, qty, total]], other)."""
+    A sale of one branch only is put on the products whose price is that branch's: the truck branch's sales go on
+    the products of the משאית הקסמים categories.
+    Returns (deals {product id: (qty, total, group id, group title, limit)}, packs [[cat, name, qty, total]], other)."""
     by_id = {r["id"]: r for r in shown if r.get("id")}
     deals, packs, other = {}, [], []
     serial = lambda s: str(s.get("serialNumber") or "").zfill(9)
@@ -199,8 +214,9 @@ def sales_for(shown, sales):
         members = [r for r in members if r["id"] not in deals]            # one sale per product: the first
         if not members:
             continue
-        plain = not (s.get("isLimited") or s.get("percentage") or s.get("above") or s.get("schedule")
-                     or s.get("getProducts"))
+        extra = s.get("percentage") or s.get("above") or s.get("schedule") or s.get("getProducts")
+        plain = not (s.get("isLimited") or extra)
+        limited = bool(s.get("isLimited")) and not extra
         typ, done = s.get("type"), False
         try:
             if typ == 1 and plain and len(listed) == 1 and s.get("sum"):
@@ -209,7 +225,13 @@ def sales_for(shown, sales):
                     r = members[0]
                     if r["cat"] in PACK_CATS:
                         packs.append([r["cat"], r["name"], qty, total])
-                    deals[r["id"]] = None if r["cat"] in PACK_CATS else (qty, total, None, None)
+                    deals[r["id"]] = None if r["cat"] in PACK_CATS else (qty, total, None, None, None)
+                    done = True
+            elif typ == 1 and limited and len(listed) == 1 and s.get("sum") \
+                    and int(listed[0].get("multiply") or 0) == 1:
+                r, total, limit = members[0], num(s["sum"]), int(s.get("limit") or 0)
+                if limit >= 1 and 0 < total < r["price"] and is_truck_cat(r["cat"]):
+                    deals[r["id"]] = (1, total, None, None, limit)
                     done = True
             elif typ == 3 and plain and s.get("amount") and s.get("sum") is not None \
                     and all((sp.get("multiply") or 1) == 1 for sp in listed):
@@ -221,7 +243,7 @@ def sales_for(shown, sales):
                         title = re.sub(r"\s*[-–]\s*\d+\s*ב\s*-?\s*[\d.]+\s*(?:₪|ש\"ח)?\s*$", "",
                                        norm_name(s.get("saleName"))) or norm_name(s.get("saleName"))
                         for r in members:
-                            deals[r["id"]] = (qty, total, str(s.get("serialNumber") or s.get("id")), title)
+                            deals[r["id"]] = (qty, total, str(s.get("serialNumber") or s.get("id")), title, None)
                         done = True
         except (TypeError, ValueError):
             done = False
@@ -266,7 +288,7 @@ def build_rows(records, old, sales=None):
         # barcode changed (by name only inside the same category: the truck has products with a store product's name)
         for x in old:
             if len(x) > 4:
-                v = (x[4], x[5], x[6] if len(x) > 6 else None, x[7] if len(x) > 7 else None)
+                v = (x[4], x[5], x[6] if len(x) > 6 else None, x[7] if len(x) > 7 else None, x[8] if len(x) > 8 else None)
                 if x[1]:
                     kept[("bc", x[1])] = v
                 kept.setdefault(("nm", x[0].strip(), x[3]), v)
@@ -280,8 +302,9 @@ def build_rows(records, old, sales=None):
             k = ("bc", r["barcode"]) if r["barcode"] and ("bc", r["barcode"]) in kept else ("nm", r["name"], r["cat"])
             v = kept.get(k)
         if v:
-            q, t, g, gt = v
-            row += [q, t] + ([g, gt] if g is not None else [])
+            q, t, g, gt, limit = v
+            # [qty, total], then the group's id and title, then the limit (a row with a limit and no group has two nulls)
+            row += [q, t] + ([g, gt] if g is not None or limit else []) + ([limit] if limit else [])
         rows.append(row)
     return rows, packs, other
 
