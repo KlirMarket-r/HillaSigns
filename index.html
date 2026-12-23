@@ -3241,8 +3241,19 @@ button { font: inherit; color: inherit; }
       }
     } catch (e) {
       answer.stop();
-      syncMsg(stampText + " אין חיבור לאינטרנט כרגע.");
-      toast("אין חיבור לאינטרנט");
+      // The request did not get to the office PC. When the site still answers there is internet: the page takes
+      // what the automatic 10-minute sync last pushed, if that is newer than what it shows, and says the
+      // instant check is not available. Only when the site does not answer either does it say "no internet".
+      let d = null;
+      try { d = await liveDate(); } catch (e2) { d = null; }
+      if (d && d !== PRICES_DATE) { await reloadNew(); return; }
+      if (d) {
+        syncMsg(stampText + " הבדיקה המיידית לא זמינה כרגע. המחירים מתעדכנים מהמשרד האחורי כל 10 דקות.");
+        toast("הבדיקה המיידית לא זמינה כרגע");
+      } else {
+        syncMsg(stampText + " אין חיבור לאינטרנט כרגע.");
+        toast("אין חיבור לאינטרנט");
+      }
     } finally {
       officeSyncing = false;
       syncBtns.forEach((b) => { b.disabled = false; });
