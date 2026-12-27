@@ -198,20 +198,23 @@ def sales_for(shown, sales):
             a schedule, a type not seen yet)                  -> kept aside in OTHER_SALES: no sign yet
 
     A sale points to its products by the back office's product id, so a renamed product keeps its sale.
+    A product that stands in more than one sale gets the newest (the one made or changed last in the back office).
     A sale of one branch only is put on the products whose price is that branch's: the truck branch's sales go on
     the products of the משאית הקסמים categories.
     Returns (deals {product id: (qty, total, group id, group title, limit)}, packs [[cat, name, qty, total]], other)."""
     by_id = {r["id"]: r for r in shown if r.get("id")}
     deals, packs, other = {}, [], []
     serial = lambda s: str(s.get("serialNumber") or "").zfill(9)
-    for s in sorted(sales, key=serial):
+    # A product that stands in two sales gets the newest one: the sale that was made or changed last
+    newest = lambda s: (str(s.get("updatedAt") or s.get("createdAt") or ""), serial(s))
+    for s in sorted(sales, key=newest, reverse=True):
         if s.get("isDeleted") or not s.get("activated"):
             continue
         branches = set(s.get("branchIds") or [])
         listed = s.get("products") or []
         members = [by_id[sp.get("productUid")] for sp in listed if sp.get("productUid") in by_id]
         members = [r for r in members if not branches or not r.get("branch") or r["branch"] in branches]
-        members = [r for r in members if r["id"] not in deals]            # one sale per product: the first
+        members = [r for r in members if r["id"] not in deals]            # one sale per product: the newest
         if not members:
             continue
         extra = s.get("percentage") or s.get("above") or s.get("schedule") or s.get("getProducts")
@@ -224,7 +227,7 @@ def sales_for(shown, sales):
                 if qty >= 2 and total > 0:
                     r = members[0]
                     if r["cat"] in PACK_CATS:
-                        packs.append([r["cat"], r["name"], qty, total])
+                        packs.append([serial(s), [r["cat"], r["name"], qty, total]])
                     deals[r["id"]] = None if r["cat"] in PACK_CATS else (qty, total, None, None, None)
                     done = True
             elif typ == 1 and limited and len(listed) == 1 and s.get("sum") \
@@ -258,6 +261,9 @@ def sales_for(shown, sales):
                 o["qty"] = listed[0]["multiply"]
             o["products"] = sorted([r["cat"], r["name"], r["barcode"]] for r in members)
             other.append(o)
+    # The lists are written in the order of the sales' numbers, so the app's file does not change between two reads
+    packs = [p for _, p in sorted(packs, key=lambda x: x[0])]
+    other.sort(key=lambda o: o["id"].zfill(9))
     return {k: v for k, v in deals.items() if v}, packs, other
 
 
