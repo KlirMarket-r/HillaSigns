@@ -1164,8 +1164,8 @@ button { font: inherit; color: inherit; }
     if (p.deal.limit) s.append(" (" + limitText(p) + ")");
     return s;
   }
-  // A sale with a limit: "מוגבל ל־2 יחידות לקנייה"
-  const limitText = (p) => "מוגבל ל־" + (p.deal.limit === 1 ? "יחידה אחת" : p.deal.limit + " יחידות") + " לקנייה";
+  // A sale with a limit: "מוגבל ל-2 יחידות לקנייה"
+  const limitText = (p) => "מוגבל ל-" + (p.deal.limit === 1 ? "יחידה אחת" : p.deal.limit + " יחידות") + " לקנייה";
   // The price in the lists on the screen (search results, the phone's cards, the print list). A product sold by the
   // pack shows its pack as the price ("מארז של 12 ב-₪22.50") and the price of one smaller with it ("₪2.50 ליחידה"), like its sign.
   function listPrice(node, p) {
@@ -1388,7 +1388,7 @@ button { font: inherit; color: inherit; }
       // The limit under the price (it can be typed over, or emptied), a thin line, and the price from the next unit on
       const typedLimit = ov ? ov.unit : null;
       if (typedLimit == null || typedLimit.trim()) b.append(el("div", "t-limit", typedLimit == null ? limitText(p) : typedLimit));
-      const after = el("div", "t-after", "מהיחידה ה־" + (p.deal.limit + 1) + " ומעלה: ");
+      const after = el("div", "t-after", "מהיחידה ה-" + (p.deal.limit + 1) + " ומעלה: ");
       after.append(ltr(money(p.price)));
       b.append(after);
     } else if (withDeal || pack) {
