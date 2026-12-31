@@ -363,11 +363,11 @@ def main():
         if "--sales" in args:
             with open(args[args.index("--sales") + 1], encoding="utf-8") as f:
                 sales = json.load(f)
-        stamp = datetime.datetime.now(TZ).strftime("%d.%m.%Y, %H:%M")
+        stamp = datetime.datetime.now(TZ).strftime("%d.%m.%Y, %H:%M:%S")
     else:
         items, sales = fetch_backoffice()
         records = records_from_api(items)
-        stamp = datetime.datetime.now(TZ).strftime("%d.%m.%Y, %H:%M")
+        stamp = datetime.datetime.now(TZ).strftime("%d.%m.%Y, %H:%M:%S")
 
     html = open(APP, encoding="utf-8").read()
     m = DATA_RE.search(html)
