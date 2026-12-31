@@ -191,19 +191,20 @@ def sales_for(shown, sales):
     type 3, a few products ("4 ב10"): any N (amount) of them
             for ₪sum less than N at the regular price         -> a group sale on each: (N, N x price - sum)
     type 1, one product, one unit for ₪sum, limited to L
-            units (מוגבל), on a product of a משאית הקסמים
-            category                                          -> a sale with a limit: (1, sum, limit L).
-                                                                 Only the משאית הקסמים sign has a look for it.
-    anything else (a percentage, a limit on a store product,
-            a schedule, a type not seen yet)                  -> kept aside in OTHER_SALES: no sign yet
+            units (מוגבל), in any category                    -> a sale with a limit: (1, sum, limit L).
+                                                                 Every sign type has a look for it.
+    anything else (a percentage, a schedule,
+            a type not seen yet)                              -> kept aside in OTHER_SALES: no sign yet
 
     A sale points to its products by the back office's product id, so a renamed product keeps its sale.
     A product that stands in more than one sale gets the newest (the one made or changed last in the back office).
+    A pack is how a product is sold, not a sale: a product of a PACK_CATS category keeps its pack beside one sale.
     A sale of one branch only is put on the products whose price is that branch's: the truck branch's sales go on
     the products of the משאית הקסמים categories.
     Returns (deals {product id: (qty, total, group id, group title, limit)}, packs [[cat, name, qty, total]], other)."""
     by_id = {r["id"]: r for r in shown if r.get("id")}
     deals, packs, other = {}, [], []
+    packed = set()                                                        # the products that have their pack
     serial = lambda s: str(s.get("serialNumber") or "").zfill(9)
     # A product that stands in two sales gets the newest one: the sale that was made or changed last
     newest = lambda s: (str(s.get("updatedAt") or s.get("createdAt") or ""), serial(s))
@@ -214,26 +215,30 @@ def sales_for(shown, sales):
         listed = s.get("products") or []
         members = [by_id[sp.get("productUid")] for sp in listed if sp.get("productUid") in by_id]
         members = [r for r in members if not branches or not r.get("branch") or r["branch"] in branches]
-        members = [r for r in members if r["id"] not in deals]            # one sale per product: the newest
-        if not members:
-            continue
         extra = s.get("percentage") or s.get("above") or s.get("schedule") or s.get("getProducts")
         plain = not (s.get("isLimited") or extra)
         limited = bool(s.get("isLimited")) and not extra
         typ, done = s.get("type"), False
+        as_pack = typ == 1 and plain and len(listed) == 1 and bool(members) and members[0]["cat"] in PACK_CATS
+        # one sale per product, and one pack per product of a pack category: the newest
+        members = [r for r in members if r["id"] not in (packed if as_pack else deals)]
+        if not members:
+            continue
         try:
             if typ == 1 and plain and len(listed) == 1 and s.get("sum"):
                 qty, total = int(listed[0].get("multiply") or 0), num(s["sum"])
                 if qty >= 2 and total > 0:
                     r = members[0]
-                    if r["cat"] in PACK_CATS:
+                    if as_pack:
                         packs.append([serial(s), [r["cat"], r["name"], qty, total]])
-                    deals[r["id"]] = None if r["cat"] in PACK_CATS else (qty, total, None, None, None)
+                        packed.add(r["id"])
+                    else:
+                        deals[r["id"]] = (qty, total, None, None, None)
                     done = True
             elif typ == 1 and limited and len(listed) == 1 and s.get("sum") \
                     and int(listed[0].get("multiply") or 0) == 1:
                 r, total, limit = members[0], num(s["sum"]), int(s.get("limit") or 0)
-                if limit >= 1 and 0 < total < r["price"] and is_truck_cat(r["cat"]):
+                if limit >= 1 and 0 < total < r["price"]:
                     deals[r["id"]] = (1, total, None, None, limit)
                     done = True
             elif typ == 3 and plain and s.get("amount") and s.get("sum") is not None \

@@ -308,6 +308,10 @@ button { font: inherit; color: inherit; }
 /* A product sold by the pack (מארז), like the towels: the pack ("6 ב-42 ₪") is the main line, in the regular black,
    and the price of one goes under it, smaller but not small. It is not a sale. */
 .has-pack .unit { font-size: 0.46em; margin-top: 0.2em; }
+/* A sale that is limited to a few units (מוגבל): the sale's price is the big line, the limit goes under it,
+   and under that the regular price from the next unit on */
+.has-limit .unit { font-size: 0.2em; margin-top: 0.3em; }
+.has-limit .unit.after { font-weight: 500; margin-top: 0.26em; }
 /* The pack is written "מארז של 6 ב-42 ₪": the words "מארז של" smaller, the pack itself stays the big line */
 .has-pack .price { text-align: center; }
 .price .pack-pre { display: block; font-size: 0.36em; line-height: 1; margin-bottom: 0.16em; letter-spacing: 0; }
@@ -356,6 +360,8 @@ button { font: inherit; color: inherit; }
 .shelf .price-area { margin-top: 0; }
 .shelf .unit { font-size: 0.24em; }
 .shelf .has-pack .unit { font-size: 0.42em; margin-top: 0.16em; }
+.shelf .has-limit .unit { font-size: 0.2em; margin-top: 0.2em; }
+.shelf .has-limit .unit.after { font-weight: 500; margin-top: 0.14em; }
 .shelf .market { display: block; font-size: 4mm; line-height: 1.1; white-space: nowrap; }
 .shelf .bsd { font-size: 2.6mm; }
 .shelf .code { font-size: 2.6mm; flex-wrap: nowrap; white-space: nowrap; }
@@ -685,6 +691,8 @@ button { font: inherit; color: inherit; }
   line-height: 0.74; letter-spacing: -0.03em; white-space: nowrap; color: #fff; text-shadow: 0 3mm 16mm rgba(1, 20, 45, .45); }
 .bb-price .cur { font-size: 0.46em; line-height: 1; margin-right: 0.06em; color: #fccc4f; letter-spacing: 0; }
 .bb-price .dec { font-size: 0.42em; line-height: 1; margin-left: 0.03em; letter-spacing: 0; }
+.bb-stack { display: inline-flex; flex-direction: column; align-items: center; width: max-content; }
+.bb-limit { font-weight: 700; line-height: 1; color: #fff; white-space: nowrap; text-shadow: 0 2mm 12mm rgba(1, 20, 45, .4); }
 .bb-pre { font-weight: 700; line-height: 0.78; margin-top: -0.02em; color: #fccc4f; white-space: nowrap; text-shadow: 0 2mm 12mm rgba(1, 20, 45, .4); }
 /* One A4 page of the board, lying sideways: the window shows its part of the board, the rest is the white edge */
 .sign.bb-tile { position: relative; width: 297mm; height: 210mm; background: #fff; overflow: hidden; }
@@ -1003,7 +1011,7 @@ button { font: inherit; color: inherit; }
     ["מגבות", "מגבת פנים Welspun Soft 50X70 ס\"מ", 6, 42],
     ["מגבות", "מגבת בריכה Welspun Rainbow 68X130 ס\"מ", 5, 60],
   ];
-  // The back office's sales of a kind the app has no sign for yet (a percentage, a limit per customer).
+  // The back office's sales of a kind the app has no sign for yet (a percentage, a schedule).
   // The price sync writes this list too; nothing reads it until such a sale gets its look.
   const OTHER_SALES = [{"id":"213","type":1,"name":"מבצע אולווייז מגן תחתון אקסטרה לונג 58 יח' - מוגבל","sum":12.9,"limit":2,"qty":1,"products":[["פארם - היגיינת נשים","אולווייז מגן תחתון אקסטרה לונג 58 יח'","8006540806494"]]},{"id":"214","type":1,"name":"מגבות נייר דובונים - מוגבל","sum":1.9,"limit":2,"qty":1,"products":[["מוצרי נייר","קלין מגבות נייר דובונים 6 גלילים","7290019712237"]]},{"id":"215","type":1,"name":"מגבת צבעונית - מוגבל","sum":3.9,"limit":2,"qty":1,"products":[["מגבות","מגבת בריכה Welspun Rainbow 68X130 ס\"מ",""]]}];
   const SYNC_URL = "";  // the relay that starts a sync (see sync-relay/). Empty = no sync button.
@@ -1187,7 +1195,10 @@ button { font: inherit; color: inherit; }
     price: (p) => plain(p.price) + " ₪",
     sale: (p) => (p.deal ? (p.deal.limit ? "" : p.deal.qty + " ב-") + plain(p.deal.total) + " ₪" : ""),
     pack: (p) => (p.pack ? PACK_PRE + p.pack.qty + " ב-" + plain(p.pack.total) + " ₪" : ""),
-    unit: (p) => (p.deal && p.deal.limit && !p.pack ? limitText(p) : plain(p.price) + " ₪ ליחידה"),
+    unit: (p) => plain(p.price) + " ₪ ליחידה",
+    // A sale with a limit: "מוגבל ל-2 יחידות לקנייה", and "מהיחידה ה-3 ומעלה: 7.9 ₪"
+    limit: (p) => (p.deal && p.deal.limit ? limitText(p) : ""),
+    after: (p) => (p.deal && p.deal.limit ? "מהיחידה ה-" + (p.deal.limit + 1) + " ומעלה: " + plain(p.price) + " ₪" : ""),
     market: () => "מחיר ממוצע ברשתות השיווק",
     range: (p) => marketText(p),
     carton: (p) => { const c = cartonOf(p); return c ? plain(c.price) + " ₪ לקרטון" : ""; },
@@ -1207,6 +1218,8 @@ button { font: inherit; color: inherit; }
   // What the price block says: with a sale, "2 ב-30 ₪" big and the unit price small under it.
   // A product sold by the pack says its pack the same way (pack: true), with the price of one under it.
   function priceText(p, withDeal, ov) {
+    // A sale with a limit: the sale's price big, the limit under it, then the regular price from the next unit on
+    if (withDeal && p.deal && p.deal.limit) return { main: textOf(p, ov, "sale"), unit: textOf(p, ov, "limit"), after: textOf(p, ov, "after"), limit: true };
     if (withDeal) return { main: textOf(p, ov, "sale"), unit: textOf(p, ov, "unit") };
     if (p.pack) return { main: textOf(p, ov, "pack"), unit: textOf(p, ov, "unit"), pack: true };
     return { main: textOf(p, ov, "price"), unit: "" };
@@ -1257,13 +1270,13 @@ button { font: inherit; color: inherit; }
     name.dir = "auto";
     const area = el("div", "price-area"), price = el("div", "price");
     price.dir = "rtl";
-    const unit = el("div", "unit");
-    area.append(price, unit);
+    const unit = el("div", "unit"), after = el("div", "unit after");
+    area.append(price, unit, after);
     copy.append(name, area);
     sign.append(copy);
     wrap.append(sign);
     document.body.append(wrap);
-    measures[t] = { sign, copy, name, area, price, unit };
+    measures[t] = { sign, copy, name, area, price, unit, after };
   }
   const fitCache = new Map();
 
@@ -1289,12 +1302,14 @@ button { font: inherit; color: inherit; }
     const pt = priceText(p, withDeal, ov);
     setMain(m.price, pt);
     m.unit.textContent = pt.unit; m.unit.style.display = pt.unit ? "" : "none";
+    m.after.textContent = pt.after || ""; m.after.style.display = pt.after ? "" : "none";
     m.area.classList.toggle("has-pack", !!pt.pack);
+    m.area.classList.toggle("has-limit", !!pt.limit);
 
     // Height the price block takes at price size S, or -1 if it is too wide
     const priceAt = (S) => {
       m.area.style.fontSize = S + "mm";
-      if (m.price.offsetWidth > W + 1 || m.unit.offsetWidth > W + 1) return -1;
+      if (m.price.offsetWidth > W + 1 || m.unit.offsetWidth > W + 1 || m.after.offsetWidth > W + 1) return -1;
       return m.area.offsetHeight + parseFloat(getComputedStyle(m.area).marginTop);
     };
     // Biggest name size up to cap that fits the width and the height left over
@@ -1386,11 +1401,13 @@ button { font: inherit; color: inherit; }
     b.append(main);
     if (withDeal && p.deal.limit) {
       // The limit under the price (it can be typed over, or emptied), a thin line, and the price from the next unit on
-      const typedLimit = ov ? ov.unit : null;
+      const typedLimit = ov ? ov.limit : null, typedAfter = ov ? ov.after : null;
       if (typedLimit == null || typedLimit.trim()) b.append(el("div", "t-limit", typedLimit == null ? limitText(p) : typedLimit));
-      const after = el("div", "t-after", "מהיחידה ה-" + (p.deal.limit + 1) + " ומעלה: ");
-      after.append(ltr(money(p.price)));
-      b.append(after);
+      if (typedAfter == null) {
+        const after = el("div", "t-after", "מהיחידה ה-" + (p.deal.limit + 1) + " ומעלה: ");
+        after.append(ltr(money(p.price)));
+        b.append(after);
+      } else if (typedAfter.trim()) b.append(el("div", "t-after", typedAfter));
     } else if (withDeal || pack) {
       const u = el("div", "t-unit"), typedUnit = ov ? ov.unit : null;
       const m = typedUnit != null ? /^\s*(\d+(?:\.\d+)?)\s*₪\s*(.*)$/.exec(typedUnit) : null;
@@ -1546,6 +1563,8 @@ button { font: inherit; color: inherit; }
     price.dir = "rtl";
     area.append(price);
     if (pt.unit) area.append(el("div", "unit", pt.unit));
+    if (pt.after) area.append(el("div", "unit after", pt.after));
+    if (pt.limit) area.classList.add("has-limit");
     const holder = el("div", "sh-price");
     holder.append(area);
 
@@ -1631,6 +1650,8 @@ button { font: inherit; color: inherit; }
     price.dir = "rtl";
     area.append(price);
     if (pt.unit) area.append(el("div", "unit", pt.unit));
+    if (pt.after) area.append(el("div", "unit after", pt.after));
+    if (pt.limit) area.classList.add("has-limit");
 
     copy.append(name, area);
 
@@ -1744,7 +1765,12 @@ button { font: inherit; color: inherit; }
     const pb = el("div", "bb-box"); bbAt(pb, 485, 470, R - 485, 190);
     const lock = el("div", "bb-lock"), pre = el("div", "bb-pre", deal && !p.deal.limit ? p.deal.qty + " ב-" : pack ? p.pack.qty + " ב-" : "רק");
     const price = bbPrice(deal ? p.deal.total : pack ? p.pack.total : p.price);
-    lock.append(pre, price); pb.append(lock); board.append(pb);
+    lock.append(pre, price);
+    // A sale with a limit: "מוגבל ל-2 יחידות לקנייה" under the price
+    const lim = deal && p.deal.limit ? el("div", "bb-limit", limitText(p)) : null;
+    const stack = lim ? el("div", "bb-stack") : lock;
+    if (lim) stack.append(lock, lim);
+    pb.append(stack); board.append(pb);
     // Size the text off-screen, then hand the board over
     bbMeasure.append(board);
     bbFit(head, nb, 260, (v) => { head.style.fontSize = v + "mm"; });
@@ -1753,7 +1779,8 @@ button { font: inherit; color: inherit; }
     const hs = parseFloat(head.style.fontSize) * 0.97;
     head.style.fontSize = hs + "mm";
     if (head.offsetHeight < hs * 96 / 25.4 * 1.3) head.style.whiteSpace = "nowrap";
-    bbFit(lock, pb, 420, (v) => { v *= 0.97; price.style.fontSize = v + "mm"; pre.style.fontSize = v * 0.56 + "mm"; lock.style.gap = v * 0.11 + "mm"; });
+    bbFit(stack, pb, 420, (v) => { v *= 0.97; price.style.fontSize = v + "mm"; pre.style.fontSize = v * 0.56 + "mm"; lock.style.gap = v * 0.11 + "mm";
+      if (lim) { lim.style.fontSize = v * 0.15 + "mm"; lim.style.marginTop = v * 0.1 + "mm"; } });
     board.remove();
     return board;
   }
@@ -2275,13 +2302,13 @@ button { font: inherit; color: inherit; }
   const EDIT_NAMES = { name: "שם המוצר", price: "המחיר", market: "מחיר ממוצע ברשתות", carton: "מחיר לקרטון" };
   const TIP = "טיפ: לוחצים על טקסט בשלט כדי לשנות אותו, להזיז אותו או לשנות את הגודל שלו.";
   // The lines of each text block (see SIGN_TEXT): each one gets its own text box in the bar
-  const TEXT_NAMES = { name: "שם המוצר", price: "המחיר", sale: "המבצע", pack: "המחיר למארז", unit: "המחיר ליחידה",
+  const TEXT_NAMES = { name: "שם המוצר", price: "המחיר", sale: "המבצע", pack: "המחיר למארז", unit: "המחיר ליחידה", limit: "ההגבלה", after: "המחיר מהיחידה הבאה",
     market: "הכיתוב שלפני המחיר ברשתות", range: "המחיר ברשתות", carton: "המחיר לקרטון" };
-  const BLOCK_TEXTS = { name: ["name"], price: ["price", "sale", "pack", "unit"], market: ["market", "range"], carton: ["carton"] };
+  const BLOCK_TEXTS = { name: ["name"], price: ["price", "sale", "pack", "unit", "limit", "after"], market: ["market", "range"], carton: ["carton"] };
   function textKeys(it, block) {
     const p = products[it.id];
     if (p.group) return [];
-    if (block === "price") return it.deal && p.deal ? ["sale", "unit"] : p.pack ? ["pack", "unit"] : ["price"];
+    if (block === "price") return it.deal && p.deal ? (p.deal.limit ? ["sale", "limit", "after"] : ["sale", "unit"]) : p.pack ? ["pack", "unit"] : ["price"];
     return BLOCK_TEXTS[block] || [];
   }
   // Which text the boxes in the bar belong to right now
