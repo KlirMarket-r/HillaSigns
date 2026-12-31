@@ -47,18 +47,33 @@ def log(*a):
 # ---------------------------------------------------------------- back office
 def get_json(page, url, token, what):
     """One read-only GET with the session's token. Playwright's own error text repeats the request
-    with its headers (the token), so it is never let out to the log."""
-    try:
-        r = page.request.get(url, headers={"Authorization": "Bearer " + token, "Accept": "application/json"},
-                             timeout=60000)
-    except Exception as e:
-        raise RuntimeError(f"{what}: the request failed ({type(e).__name__})") from None
-    if r.status != 200:
-        raise RuntimeError(f"{what} API answered {r.status}")
-    data = r.json()
-    if not isinstance(data, list):
-        raise RuntimeError(f"{what} API did not return a list")
-    return data
+    with its headers (the token), so it is never let out to the log.
+    The back office drops a request now and then: a failed one is tried again, up to three times."""
+    failed = None
+    for attempt in range(3):
+        if attempt:
+            page.wait_for_timeout(2000)
+        try:
+            r = page.request.get(url, headers={"Authorization": "Bearer " + token, "Accept": "application/json"},
+                                 timeout=60000)
+        except Exception as e:
+            failed = f"{what}: the request failed ({type(e).__name__})"
+            continue
+        if r.status != 200:
+            failed = f"{what} API answered {r.status}"
+            continue
+        try:
+            data = r.json()
+        except Exception:
+            failed = f"{what} API did not return JSON"
+            continue
+        if not isinstance(data, list):
+            failed = f"{what} API did not return a list"
+            continue
+        if attempt:
+            log(f"{what}: read on try {attempt + 1}")
+        return data
+    raise RuntimeError(failed)
 
 
 def fetch_backoffice():
@@ -365,7 +380,14 @@ def main():
                 sales = json.load(f)
         stamp = datetime.datetime.now(TZ).strftime("%d.%m.%Y, %H:%M:%S")
     else:
-        items, sales = fetch_backoffice()
+        try:
+            items, sales = fetch_backoffice()
+        except Exception as e:
+            # the login page or a request did not come through: once more, with a fresh login
+            log(f"the back office read failed ({type(e).__name__}), trying once more")
+            import time
+            time.sleep(3)
+            items, sales = fetch_backoffice()
         records = records_from_api(items)
         stamp = datetime.datetime.now(TZ).strftime("%d.%m.%Y, %H:%M:%S")
 
